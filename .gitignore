@@ -1,0 +1,5 @@
+.dart_tool/
+.vs/
+bin/
+build/
+obj/
