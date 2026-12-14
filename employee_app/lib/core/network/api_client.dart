@@ -3,39 +3,52 @@ import 'package:http/http.dart' as http;
 import '../constants/api_constants.dart';
 
 class ApiClient {
-  ApiClient({http.Client? client, Uri? baseUri})
-    : _client = client ?? http.Client(),
-      _baseUri = baseUri ?? Uri.parse(ApiConstants.baseUrl);
+  ApiClient({
+    http.Client? client,
+    Uri? baseUri,
+    this.accessTokenProvider,
+    this.onUnauthorized,
+  }) : _client = client ?? http.Client(),
+       _baseUri = baseUri ?? Uri.parse(ApiConstants.baseUrl);
 
   final http.Client _client;
   final Uri _baseUri;
+  final Future<String?> Function()? accessTokenProvider;
+  final Future<void> Function()? onUnauthorized;
 
-  Future<http.Response> get(String path) {
-    return _client
-        .get(_resolve(path), headers: _jsonHeaders)
-        .timeout(ApiConstants.requestTimeout);
-  }
+  Future<http.Response> get(String path) =>
+      _send((headers) => _client.get(_resolve(path), headers: headers));
 
-  Future<http.Response> postJson(String path, String body) {
-    return _client
-        .post(_resolve(path), headers: _jsonHeaders, body: body)
-        .timeout(ApiConstants.requestTimeout);
-  }
+  Future<http.Response> postJson(String path, String body) => _send(
+    (headers) => _client.post(_resolve(path), headers: headers, body: body),
+  );
 
-  Future<http.Response> putJson(String path, String body) {
-    return _client
-        .put(_resolve(path), headers: _jsonHeaders, body: body)
-        .timeout(ApiConstants.requestTimeout);
-  }
+  Future<http.Response> putJson(String path, String body) => _send(
+    (headers) => _client.put(_resolve(path), headers: headers, body: body),
+  );
 
-  Future<http.Response> delete(String path) {
-    return _client
-        .delete(_resolve(path), headers: _jsonHeaders)
-        .timeout(ApiConstants.requestTimeout);
-  }
+  Future<http.Response> delete(String path) =>
+      _send((headers) => _client.delete(_resolve(path), headers: headers));
 
   void close() {
     _client.close();
+  }
+
+  Future<http.Response> _send(
+    Future<http.Response> Function(Map<String, String> headers) send,
+  ) async {
+    final token = await accessTokenProvider?.call();
+    final headers = {
+      ..._jsonHeaders,
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+    final response = await send(headers).timeout(ApiConstants.requestTimeout);
+
+    if (response.statusCode == 401 && token != null && token.isNotEmpty) {
+      await onUnauthorized?.call();
+    }
+
+    return response;
   }
 
   Uri _resolve(String path) => _baseUri.resolve(path);

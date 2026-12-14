@@ -12,6 +12,8 @@ class EmployeeService {
 
   Future<List<Employee>> getAll() => _repository.getAll();
 
+  Future<Employee> getMyProfile() => _repository.getMyProfile();
+
   Future<Employee?> getById(String id) => _repository.getById(id);
 
   Future<Employee> create(EmployeeInput input) {

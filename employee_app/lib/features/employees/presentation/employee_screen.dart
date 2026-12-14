@@ -11,9 +11,10 @@ import 'employee_controller.dart';
 import 'employee_form_dialog.dart';
 
 class EmployeeScreen extends StatefulWidget {
-  const EmployeeScreen({super.key, required this.service});
+  const EmployeeScreen({super.key, required this.service, this.onLogout});
 
   final EmployeeService service;
+  final VoidCallback? onLogout;
 
   @override
   State<EmployeeScreen> createState() => _EmployeeScreenState();
@@ -122,6 +123,12 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                   : _controller.loadEmployees,
               icon: const Icon(Icons.refresh),
             ),
+            if (widget.onLogout != null)
+              IconButton(
+                tooltip: 'Sign out',
+                onPressed: widget.onLogout,
+                icon: const Icon(Icons.logout),
+              ),
           ],
         ),
         body: _buildBody(),

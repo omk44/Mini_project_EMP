@@ -11,6 +11,9 @@ class RemoteEmployeeRepository implements EmployeeRepository {
   Future<List<Employee>> getAll() => _remoteDataSource.getAll();
 
   @override
+  Future<Employee> getMyProfile() => _remoteDataSource.getMyProfile();
+
+  @override
   Future<Employee?> getById(String id) => _remoteDataSource.getById(id);
 
   @override
