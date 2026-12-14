@@ -1,188 +1,195 @@
-using EmployeeAPI.Data;
-using EmployeeAPI.Dtos;
-using EmployeeAPI.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using StaffSync.DTOs.Employee;
+using StaffSync.Exceptions;
+using StaffSync.Interfaces;
+using StaffSync.Models;
 
-namespace EmployeeAPI.Services;
+namespace StaffSync.Services;
 
-public sealed class EmployeeService : IEmployeeService
+public sealed class EmployeeService(
+    IEmployeeRepository employeeRepository,
+    IHRRepository hrRepository,
+    IPasswordHasher<Employee> passwordHasher
+) : IEmployeeService
 {
-    private readonly EmployeeDbContext _dbContext;
-
-    public EmployeeService(EmployeeDbContext dbContext)
-    {
-        _dbContext = dbContext;
-    }
-
-    public async Task<IReadOnlyList<EmployeeDto>> GetAllAsync(
+    public async Task<IReadOnlyList<EmployeeResponseDto>> GetAllAsync(
         CancellationToken cancellationToken
     )
     {
-        var employees = await _dbContext
-            .Employees.AsNoTracking()
-            .OrderBy(employee => employee.FullName)
-            .ToListAsync(cancellationToken);
-
-        return employees.Select(ToDto).ToArray();
+        var employees = await employeeRepository.GetAllAsync(cancellationToken);
+        return employees.Select(ToResponse).ToArray();
     }
 
-    public async Task<EmployeeDto?> GetByIdAsync(
+    public async Task<EmployeeResponseDto> GetByIdAsync(
         Guid id,
         CancellationToken cancellationToken
     )
     {
-        var employee = await _dbContext.Employees
-            .AsNoTracking()
-            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
-
-        return employee is null ? null : ToDto(employee);
+        var employee = await employeeRepository.GetByIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException("Employee was not found.");
+        return ToResponse(employee);
     }
 
-    public async Task<EmployeeDto?> GetForUserAsync(
-        Guid userId,
+    public async Task<EmployeeResponseDto> GetMyProfileAsync(
+        Guid employeeId,
         CancellationToken cancellationToken
     )
     {
-        var employeeId = await _dbContext.Users
-            .AsNoTracking()
-            .Where(user => user.Id == userId)
-            .Select(user => user.EmployeeId)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return employeeId is Guid id
-            ? await GetByIdAsync(id, cancellationToken)
-            : null;
-    }
-
-    public async Task<EmployeeMutationResult> CreateAsync(
-        CreateEmployeeRequest request,
-        CancellationToken cancellationToken
-    )
-    {
-        var email = NormalizeEmail(request.Email);
-        var id = request.Id.GetValueOrDefault();
-        if (id == Guid.Empty)
-        {
-            id = Guid.NewGuid();
-        }
-
-        var alreadyExists = await _dbContext.Employees.AnyAsync(
-            employee => employee.Id == id || employee.Email == email,
+        var employee = await employeeRepository.GetByIdAsync(
+            employeeId,
             cancellationToken
         );
-        if (alreadyExists)
+        if (employee is null || !employee.IsActive)
         {
-            return new EmployeeMutationResult(EmployeeMutationStatus.Conflict);
+            throw new NotFoundException("Employee profile was not found.");
         }
 
-        var employee = new Employee { Id = id };
-        ApplyFields(employee, request, email);
-
-        _dbContext.Employees.Add(employee);
-
-        try
-        {
-            await _dbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (IsSqliteConstraintViolation(exception))
-        {
-            _dbContext.Entry(employee).State = EntityState.Detached;
-            return new EmployeeMutationResult(EmployeeMutationStatus.Conflict);
-        }
-
-        return new EmployeeMutationResult(
-            EmployeeMutationStatus.Success,
-            ToDto(employee)
-        );
+        return ToResponse(employee);
     }
 
-    public async Task<EmployeeMutationResult> UpdateAsync(
-        Guid id,
-        UpdateEmployeeRequest request,
+    public async Task<EmployeeResponseDto> CreateAsync(
+        Guid hrId,
+        CreateEmployeeDto request,
         CancellationToken cancellationToken
     )
     {
-        var employee = await _dbContext.Employees.FirstOrDefaultAsync(
-            item => item.Id == id,
-            cancellationToken
-        );
-        if (employee is null)
+        if (await hrRepository.GetByIdAsync(hrId, cancellationToken) is null)
         {
-            return new EmployeeMutationResult(EmployeeMutationStatus.NotFound);
+            throw new NotFoundException("HR account was not found.");
         }
 
         var email = NormalizeEmail(request.Email);
-        var emailAlreadyUsed = await _dbContext.Employees.AnyAsync(
-            item => item.Id != id && item.Email == email,
-            cancellationToken
-        );
-        if (emailAlreadyUsed)
+        await EnsureEmailAvailableAsync(email, excludedEmployeeId: null, cancellationToken);
+
+        var employee = new Employee
         {
-            return new EmployeeMutationResult(EmployeeMutationStatus.Conflict);
+            Id = Guid.NewGuid(),
+            CreatedByHRId = hrId,
+            FullName = request.FullName.Trim(),
+            Email = email,
+            MobileNumber = request.MobileNumber.Trim(),
+            Department = request.Department.Trim(),
+            Designation = request.Designation.Trim(),
+            JoiningDate = request.JoiningDate,
+            IsActive = request.IsActive,
+        };
+        employee.PasswordHash = passwordHasher.HashPassword(
+            employee,
+            request.Password
+        );
+
+        await employeeRepository.AddAsync(employee, cancellationToken);
+        try
+        {
+            await employeeRepository.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
+        {
+            throw new ConflictException("An account already uses this email address.");
         }
 
-        ApplyFields(employee, request, email);
+        return ToResponse(employee);
+    }
+
+    public async Task UpdateAsync(
+        Guid id,
+        UpdateEmployeeDto request,
+        CancellationToken cancellationToken
+    )
+    {
+        var employee = await employeeRepository.GetByIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException("Employee was not found.");
+        var email = NormalizeEmail(request.Email);
+        await EnsureEmailAvailableAsync(email, id, cancellationToken);
+
+        employee.FullName = request.FullName.Trim();
+        employee.Email = email;
+        employee.MobileNumber = request.MobileNumber.Trim();
+        employee.Department = request.Department.Trim();
+        employee.Designation = request.Designation.Trim();
+        employee.JoiningDate = request.JoiningDate;
+        employee.IsActive = request.IsActive;
 
         try
         {
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            await employeeRepository.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (IsSqliteConstraintViolation(exception))
+        catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
         {
-            return new EmployeeMutationResult(EmployeeMutationStatus.Conflict);
+            throw new ConflictException("An account already uses this email address.");
         }
-
-        return new EmployeeMutationResult(
-            EmployeeMutationStatus.Success,
-            ToDto(employee)
-        );
     }
 
-    public async Task<bool> DeleteAsync(
+    public async Task<EmployeeResponseDto> UpdateMyProfileAsync(
+        Guid employeeId,
+        UpdateProfileDto request,
+        CancellationToken cancellationToken
+    )
+    {
+        var employee = await employeeRepository.GetByIdAsync(
+            employeeId,
+            cancellationToken
+        );
+        if (employee is null || !employee.IsActive)
+        {
+            throw new NotFoundException("Employee profile was not found.");
+        }
+
+        var email = NormalizeEmail(request.Email);
+        await EnsureEmailAvailableAsync(email, employeeId, cancellationToken);
+
+        employee.FullName = request.FullName.Trim();
+        employee.Email = email;
+        employee.MobileNumber = request.MobileNumber.Trim();
+        await employeeRepository.SaveChangesAsync(cancellationToken);
+        return ToResponse(employee);
+    }
+
+    public async Task DeleteAsync(
         Guid id,
         CancellationToken cancellationToken
     )
     {
-        var employee = await _dbContext.Employees.FirstOrDefaultAsync(
-            item => item.Id == id,
-            cancellationToken
-        );
-        if (employee is null)
+        if (!await employeeRepository.DeleteAsync(id, cancellationToken))
         {
-            return false;
+            throw new NotFoundException("Employee was not found.");
         }
+    }
 
-        _dbContext.Employees.Remove(employee);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return true;
+    private async Task EnsureEmailAvailableAsync(
+        string email,
+        Guid? excludedEmployeeId,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            await employeeRepository.EmailExistsAsync(
+                email,
+                excludedEmployeeId,
+                cancellationToken
+            )
+            || await hrRepository.EmailExistsAsync(email, null, cancellationToken)
+        )
+        {
+            throw new ConflictException("An account already uses this email address.");
+        }
     }
 
     private static string NormalizeEmail(string email) =>
         email.Trim().ToLowerInvariant();
 
-    private static void ApplyFields(
-        Employee employee,
-        EmployeeFieldsRequest request,
-        string normalizedEmail
-    )
-    {
-        employee.FullName = request.FullName.Trim();
-        employee.Email = normalizedEmail;
-        employee.MobileNumber = request.MobileNumber.Trim();
-        employee.Department = request.Department.Trim();
-        employee.Designation = request.Designation.Trim();
-        employee.JoiningDate = request.JoiningDate
-            ?? throw new ArgumentException("JoiningDate is required.", nameof(request));
-        employee.IsActive = request.IsActive;
-    }
+    private static bool IsUniqueConstraintViolation(DbUpdateException exception) =>
+        exception.InnerException is SqliteException
+        {
+            SqliteExtendedErrorCode: 2067,
+        };
 
-    private static bool IsSqliteConstraintViolation(DbUpdateException exception) =>
-        exception.InnerException is SqliteException { SqliteErrorCode: 19 };
-
-    private static EmployeeDto ToDto(Employee employee) =>
+    private static EmployeeResponseDto ToResponse(Employee employee) =>
         new(
             employee.Id,
+            employee.CreatedByHRId,
             employee.FullName,
             employee.Email,
             employee.MobileNumber,

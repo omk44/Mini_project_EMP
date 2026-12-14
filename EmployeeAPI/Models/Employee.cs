@@ -1,8 +1,10 @@
-namespace EmployeeAPI.Models;
+namespace StaffSync.Models;
 
 public sealed class Employee
 {
     public Guid Id { get; set; }
+
+    public Guid? CreatedByHRId { get; set; }
 
     public string FullName { get; set; } = string.Empty;
 
@@ -17,4 +19,6 @@ public sealed class Employee
     public DateOnly JoiningDate { get; set; }
 
     public bool IsActive { get; set; }
+
+    public string? PasswordHash { get; set; }
 }

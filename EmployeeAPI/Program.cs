@@ -1,9 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
-using EmployeeAPI.Auth;
-using EmployeeAPI.Data;
-using EmployeeAPI.Models;
-using EmployeeAPI.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
@@ -11,25 +7,30 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
+using StaffSync.Constants;
+using StaffSync.Interfaces;
+using StaffSync.Options;
+using StaffSync.Services;
+using StaffSync.Context;
+using StaffSync.Models;
+using StaffSync.Repositories;
+using StaffSync.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var configuredDatabasePath =
-    builder.Configuration["EmployeeDatabasePath"]
-    ?? throw new InvalidOperationException(
-        "EmployeeDatabasePath must be configured."
-    );
 var databasePath = Path.GetFullPath(
-    configuredDatabasePath,
+    builder.Configuration["EmployeeDatabasePath"]
+        ?? throw new InvalidOperationException(
+            "EmployeeDatabasePath must be configured."
+        ),
     builder.Environment.ContentRootPath
 );
-var databaseDirectory = Path.GetDirectoryName(databasePath)
-    ?? throw new InvalidOperationException(
-        "The employee database path must include a directory."
-    );
-
-Directory.CreateDirectory(databaseDirectory);
-
+Directory.CreateDirectory(
+    Path.GetDirectoryName(databasePath)
+        ?? throw new InvalidOperationException(
+            "The database path must include a directory."
+        )
+);
 var connectionString = new SqliteConnectionStringBuilder
 {
     DataSource = databasePath,
@@ -38,42 +39,30 @@ var connectionString = new SqliteConnectionStringBuilder
 var jwtOptions = builder.Configuration
     .GetSection(JwtOptions.SectionName)
     .Get<JwtOptions>()
-    ?? throw new InvalidOperationException(
-        "JWT settings are missing from configuration."
-    );
+    ?? throw new InvalidOperationException("JWT settings are missing.");
 if (Encoding.UTF8.GetByteCount(jwtOptions.SigningKey) < 32)
 {
     throw new InvalidOperationException(
-        "Authentication:Jwt:SigningKey must contain at least 32 UTF-8 bytes. Configure it with .NET user-secrets for local development."
+        "Authentication:Jwt:SigningKey must contain at least 32 UTF-8 bytes. Configure it with .NET user-secrets."
     );
 }
-if (string.IsNullOrWhiteSpace(jwtOptions.Issuer)
+if (
+    string.IsNullOrWhiteSpace(jwtOptions.Issuer)
     || string.IsNullOrWhiteSpace(jwtOptions.Audience)
-    || jwtOptions.LifetimeMinutes is < 1 or > 1440)
+    || jwtOptions.LifetimeMinutes is < 1 or > 1440
+)
 {
     throw new InvalidOperationException(
         "JWT issuer, audience, and a lifetime between 1 and 1440 minutes must be configured."
     );
 }
 
-builder.Services.AddDbContext<EmployeeDbContext>(options =>
-    options.UseSqlite(connectionString)
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite(
+        connectionString,
+        sqlite => sqlite.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName)
+    )
 );
-builder.Services
-    .AddIdentityCore<ApplicationUser>(options =>
-    {
-        options.User.RequireUniqueEmail = true;
-        options.Password.RequiredLength = 12;
-        options.Password.RequireDigit = true;
-        options.Password.RequireLowercase = true;
-        options.Password.RequireUppercase = true;
-        options.Password.RequireNonAlphanumeric = true;
-        options.Lockout.MaxFailedAccessAttempts = 5;
-        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-    })
-    .AddRoles<IdentityRole<Guid>>()
-    .AddEntityFrameworkStores<EmployeeDbContext>()
-    .AddSignInManager();
 builder.Services
     .AddOptions<JwtOptions>()
     .BindConfiguration(JwtOptions.SectionName)
@@ -96,12 +85,31 @@ builder.Services
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30),
             NameClaimType = JwtRegisteredClaimNames.Sub,
-            RoleClaimType = "role",
         };
     });
-builder.Services.AddAuthorization();
-builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(
+        AuthorizationPolicies.HR,
+        policy => policy.RequireClaim(AuthenticationClaims.AccountType, AccountTypes.HR)
+    );
+    options.AddPolicy(
+        AuthorizationPolicies.Employee,
+        policy =>
+            policy.RequireClaim(
+                AuthenticationClaims.AccountType,
+                AccountTypes.Employee
+            )
+    );
+});
+builder.Services.AddScoped<IPasswordHasher<HR>, PasswordHasher<HR>>();
+builder.Services.AddScoped<IPasswordHasher<Employee>, PasswordHasher<Employee>>();
+builder.Services.AddScoped<IHRRepository, HRRepository>();
+builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IHRService, HRService>();
+builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<DevelopmentUserSeeder>();
 builder.Services.AddControllers();
 builder.Services.AddHealthChecks();
@@ -122,8 +130,7 @@ builder.Services.AddOpenApi(options =>
 
         foreach (var (path, pathItem) in document.Paths)
         {
-            if (path is not ("/api/employees" or "/api/me")
-                && !path.StartsWith("/api/employees/", StringComparison.Ordinal))
+            if (path.StartsWith("/api/auth/", StringComparison.Ordinal))
             {
                 continue;
             }
@@ -149,21 +156,20 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
 });
+builder.Services.AddExceptionHandler<ExceptionMiddleware>();
 builder.Services.AddProblemDetails();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(
         "FlutterWeb",
         policy =>
-        {
             policy
                 .SetIsOriginAllowed(origin =>
                     Uri.TryCreate(origin, UriKind.Absolute, out var uri)
                     && uri.IsLoopback
                 )
                 .AllowAnyHeader()
-                .AllowAnyMethod();
-        }
+                .AllowAnyMethod()
     );
 });
 
@@ -182,7 +188,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference(
         "/swagger",
         options => options
-            .WithTitle("Employee Management API")
+            .WithTitle("StaffSync API")
             .AddPreferredSecuritySchemes(new[] { "Bearer" })
             .AddHttpAuthentication("Bearer", _ => { })
     );
@@ -190,19 +196,15 @@ if (app.Environment.IsDevelopment())
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
-    var dbContext = scope.ServiceProvider.GetRequiredService<EmployeeDbContext>();
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await dbContext.Database.MigrateAsync();
 
     if (app.Environment.IsDevelopment())
     {
-        var userSeeder = scope.ServiceProvider
-            .GetRequiredService<DevelopmentUserSeeder>();
-        await userSeeder.SeedAsync(CancellationToken.None);
+        await scope.ServiceProvider
+            .GetRequiredService<DevelopmentUserSeeder>()
+            .SeedAsync(CancellationToken.None);
     }
 }
 
 app.Run("http://localhost:5000");
-
-public partial class Program
-{
-}
