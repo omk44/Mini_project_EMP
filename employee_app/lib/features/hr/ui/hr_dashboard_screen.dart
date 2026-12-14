@@ -1,0 +1,79 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import 'package:employee_app/core/widgets/custom_button.dart';
+import 'package:employee_app/features/employee/business/employee_service.dart';
+import 'package:employee_app/features/employee/ui/employee_list_screen.dart';
+import 'package:employee_app/features/hr/data/hr_repository.dart';
+import 'package:employee_app/features/hr/ui/hr_profile_screen.dart';
+import 'package:employee_app/features/sync/business/sync_provider.dart';
+import 'package:employee_app/features/sync/ui/widgets/sync_status_banner.dart';
+import 'package:employee_app/features/sync/ui/widgets/sync_status_badge.dart';
+
+class HrDashboardScreen extends StatelessWidget {
+  const HrDashboardScreen({
+    super.key,
+    required this.employeeService,
+    required this.hrRepository,
+    required this.onLogout,
+    this.syncProvider,
+  });
+
+  final EmployeeService employeeService;
+  final HrRepository hrRepository;
+  final VoidCallback onLogout;
+  final SyncProvider? syncProvider;
+
+  void _openEmployees(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => EmployeeListScreen(
+          service: employeeService,
+          syncProvider: syncProvider,
+        ),
+      ),
+    );
+  }
+
+  void _openProfile(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => HrProfileScreen(repository: hrRepository),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('HR Dashboard'),
+      actions: [
+        if (syncProvider case final provider?)
+          SyncStatusBadge(provider: provider),
+        IconButton(
+          tooltip: 'Sign out',
+          onPressed: onLogout,
+          icon: const Icon(Icons.logout),
+        ),
+      ],
+    ),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (syncProvider case final provider?)
+          SyncStatusBanner(syncProvider: provider),
+        CustomButton(
+          label: 'My HR profile',
+          icon: Icons.badge_outlined,
+          onPressed: () => _openProfile(context),
+        ),
+        const SizedBox(height: 12),
+        CustomButton(
+          label: 'Manage employees',
+          icon: Icons.people,
+          onPressed: () => _openEmployees(context),
+        ),
+      ],
+    ),
+  );
+}

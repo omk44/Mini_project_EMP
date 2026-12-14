@@ -1,6 +1,6 @@
 import 'package:http/http.dart' as http;
 
-import '../constants/api_constants.dart';
+import 'package:employee_app/core/constants/api_endpoints.dart';
 
 class ApiClient {
   ApiClient({
@@ -9,7 +9,7 @@ class ApiClient {
     this.accessTokenProvider,
     this.onUnauthorized,
   }) : _client = client ?? http.Client(),
-       _baseUri = baseUri ?? Uri.parse(ApiConstants.baseUrl);
+       _baseUri = baseUri ?? Uri.parse(ApiEndpoints.baseUrl);
 
   final http.Client _client;
   final Uri _baseUri;
@@ -42,7 +42,7 @@ class ApiClient {
       ..._jsonHeaders,
       if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
-    final response = await send(headers).timeout(ApiConstants.requestTimeout);
+    final response = await send(headers).timeout(ApiEndpoints.requestTimeout);
 
     if (response.statusCode == 401 && token != null && token.isNotEmpty) {
       await onUnauthorized?.call();

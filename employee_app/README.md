@@ -1,17 +1,35 @@
-# employee_app
+# Employee Management Flutter app
 
-A new Flutter project.
+The app uses a feature-first structure. `lib/main.dart` composes the API,
+storage, repositories, and state objects; `lib/app.dart` builds the
+`MaterialApp`.
 
-## Getting Started
+## Source layout
 
-This project is a starting point for a Flutter application.
+- `lib/core/` contains shared theme, endpoint constants, networking, secure
+  token storage, SQLite setup, validators, and reusable widgets.
+- `lib/features/auth/` contains login models, API/repository code, auth state,
+  and the login flow.
+- `lib/features/hr/` contains HR profile data, state, dashboard, and profile
+  screen.
+- `lib/features/employee/` contains employee API/local storage, repositories,
+  business state, CRUD screens, and employee widgets.
+- `lib/features/sync/` contains pending-operation storage, sync coordination,
+  status state, and sync widgets.
 
-A few resources to get you started if this is your first Flutter project:
+Feature-specific data and UI stay within their feature; only genuinely shared
+code belongs in `core/`.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Run and validate
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+From this directory:
+
+```powershell
+flutter pub get
+flutter run -d chrome
+flutter analyze
+flutter test
+flutter build web
+```
+
+The API base URL is configured in `lib/core/constants/api_endpoints.dart`.

@@ -1,58 +1,64 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'core/network/api_client.dart';
-import 'features/auth/data_sources/auth_api_data_source.dart';
-import 'features/auth/data_sources/auth_session_storage.dart';
-import 'features/auth/logic/auth_service.dart';
-import 'features/auth/presentation/auth_controller.dart';
-import 'features/auth/presentation/auth_gate.dart';
-import 'features/auth/repositories/remote_auth_repository.dart';
-import 'features/employees/data_sources/employee_api_data_source.dart';
-import 'features/employees/logic/employee_service.dart';
-import 'features/employees/repositories/remote_employee_repository.dart';
+import 'package:employee_app/app.dart';
+import 'package:employee_app/core/network/api_client.dart';
+import 'package:employee_app/core/network/connectivity_service.dart';
+import 'package:employee_app/core/storage/local_storage.dart';
+import 'package:employee_app/core/storage/token_storage.dart';
+import 'package:employee_app/features/auth/business/auth_provider.dart';
+import 'package:employee_app/features/auth/business/auth_service.dart';
+import 'package:employee_app/features/auth/data/auth_api_service.dart';
+import 'package:employee_app/features/auth/data/remote_auth_repository.dart';
+import 'package:employee_app/features/employee/business/employee_service.dart';
+import 'package:employee_app/features/employee/data/employee_api_service.dart';
+import 'package:employee_app/features/employee/data/employee_local_storage.dart';
+import 'package:employee_app/features/employee/data/offline_employee_repository.dart';
+import 'package:employee_app/features/employee/data/remote_employee_repository.dart';
+import 'package:employee_app/features/hr/data/hr_api_service.dart';
+import 'package:employee_app/features/hr/data/hr_repository.dart';
+import 'package:employee_app/features/sync/business/sync_provider.dart';
+import 'package:employee_app/features/sync/business/sync_service.dart';
+import 'package:employee_app/features/sync/data/pending_operation_storage.dart';
 
 void main() {
-  final sessionStorage = AuthSessionStorage();
-  late final AuthController authController;
+  final tokenStorage = SecureTokenStorage();
+  late final AuthProvider authProvider;
   final apiClient = ApiClient(
-    accessTokenProvider: sessionStorage.readAccessToken,
-    onUnauthorized: () => authController.handleUnauthorized(),
+    accessTokenProvider: tokenStorage.readAccessToken,
+    onUnauthorized: () => authProvider.handleUnauthorized(),
   );
-  final authDataSource = AuthApiDataSource(apiClient);
-  final authRepository = RemoteAuthRepository(authDataSource);
-  final authService = AuthService(authRepository, sessionStorage);
-  authController = AuthController(authService);
+  final authApiService = AuthApiService(apiClient);
+  final authRepository = RemoteAuthRepository(authApiService);
+  final authService = AuthService(authRepository, tokenStorage);
+  authProvider = AuthProvider(authService);
 
-  final remoteDataSource = EmployeeApiDataSource(apiClient);
-  final repository = RemoteEmployeeRepository(remoteDataSource);
-  final employeeService = EmployeeService(repository);
+  final connectivity = ConnectivityService();
+  final database = AppDatabase();
+  final employeeApiService = EmployeeApiService(apiClient);
+  final remoteEmployeeRepository = RemoteEmployeeRepository(employeeApiService);
+  final employeeRepository = OfflineEmployeeRepository(
+    remote: remoteEmployeeRepository,
+    employeeStorage: EmployeeStorage(database),
+    pendingStorage: PendingOperationStorage(database),
+    connectivity: connectivity,
+    tokenStorage: tokenStorage,
+  );
+  final employeeService = EmployeeService(employeeRepository);
+  final hrRepository = RemoteHrRepository(HrApiService(apiClient));
+  final syncService = SyncService(employeeRepository);
+  final syncProvider = SyncProvider(
+    service: syncService,
+    connectivity: connectivity,
+    tokenStorage: tokenStorage,
+  );
 
   runApp(
-    MyApp(authController: authController, employeeService: employeeService),
+    App(
+      authProvider: authProvider,
+      employeeService: employeeService,
+      hrRepository: hrRepository,
+      syncProvider: syncProvider,
+    ),
   );
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({
-    super.key,
-    required this.authController,
-    required this.employeeService,
-  });
-
-  final AuthController authController;
-  final EmployeeService employeeService;
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Employee Management',
-      theme: ThemeData(colorSchemeSeed: Colors.blue, useMaterial3: true),
-      home: AuthGate(
-        authController: authController,
-        employeeService: employeeService,
-      ),
-    );
-  }
 }

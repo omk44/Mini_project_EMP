@@ -1,11 +1,11 @@
 import 'dart:convert';
 
+import 'package:employee_app/features/auth/data/auth_repository.dart';
+import 'package:employee_app/features/auth/business/auth_service.dart';
 import 'package:employee_app/core/network/api_client.dart';
-import 'package:employee_app/features/auth/data_sources/auth_api_data_source.dart';
-import 'package:employee_app/features/auth/logic/auth_service.dart';
-import 'package:employee_app/features/auth/models/auth_session.dart';
-import 'package:employee_app/features/auth/repositories/auth_repository.dart';
-import 'package:employee_app/features/auth/repositories/auth_session_store.dart';
+import 'package:employee_app/core/storage/token_storage.dart';
+import 'package:employee_app/features/auth/data/models/auth_response.dart';
+import 'package:employee_app/features/auth/data/auth_api_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -32,7 +32,7 @@ void main() {
         baseUri: Uri.parse('https://example.test/api/'),
       );
 
-      final result = await AuthApiDataSource(apiClient)
+      final result = await AuthApiService(apiClient)
           .login(email: 'hr@example.test', password: 'ExamplePassword123!');
       apiClient.close();
 
@@ -42,7 +42,7 @@ void main() {
   );
 
   test('expired saved sessions are removed during restoration', () async {
-    final store = _MemorySessionStore(
+    final store = _MemoryTokenStorage(
       _session(
         expiresAtUtc: DateTime.now().toUtc().subtract(
           const Duration(minutes: 1),
@@ -79,14 +79,14 @@ void main() {
   );
 }
 
-AuthSession _session({DateTime? expiresAtUtc}) => AuthSession(
+AuthResponse _session({DateTime? expiresAtUtc}) => AuthResponse(
   accessToken: 'access-token',
   expiresAtUtc:
       expiresAtUtc ?? DateTime.now().toUtc().add(const Duration(minutes: 30)),
   user: const AuthUser(
     userId: '00000000-0000-4000-8000-000000000001',
     email: 'hr@example.test',
-    roles: ['HR'],
+    accountType: AuthUser.hrAccount,
     employeeId: null,
   ),
 );
@@ -94,19 +94,19 @@ AuthSession _session({DateTime? expiresAtUtc}) => AuthSession(
 class _FakeAuthRepository implements AuthRepository {
   _FakeAuthRepository(this.session);
 
-  final AuthSession session;
+  final AuthResponse session;
 
   @override
-  Future<AuthSession> login({
+  Future<AuthResponse> login({
     required String email,
     required String password,
   }) async => session;
 }
 
-class _MemorySessionStore implements AuthSessionStore {
-  _MemorySessionStore(this.session);
+class _MemoryTokenStorage implements TokenStorage {
+  _MemoryTokenStorage([this.session]);
 
-  AuthSession? session;
+  AuthResponse? session;
 
   @override
   Future<void> clearSession() async {
@@ -117,10 +117,10 @@ class _MemorySessionStore implements AuthSessionStore {
   Future<String?> readAccessToken() async => session?.accessToken;
 
   @override
-  Future<AuthSession?> readSession() async => session;
+  Future<AuthResponse?> readSession() async => session;
 
   @override
-  Future<void> saveSession(AuthSession value) async {
+  Future<void> saveSession(AuthResponse value) async {
     session = value;
   }
 }
