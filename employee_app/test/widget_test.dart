@@ -16,6 +16,9 @@ class FakeEmployeeRepository implements EmployeeRepository {
   Future<List<Employee>> getAll() async => [employee];
 
   @override
+  Future<Employee> getMyProfile() async => employee;
+
+  @override
   Future<Employee?> getById(String id) async =>
       id == employee.id ? employee : null;
 

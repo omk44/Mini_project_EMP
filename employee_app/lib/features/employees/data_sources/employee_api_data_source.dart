@@ -25,6 +25,15 @@ class EmployeeApiDataSource {
         .toList(growable: false);
   }
 
+  Future<Employee> getMyProfile() async {
+    final response = await _apiClient.get('me');
+    _ensureStatus(response.statusCode, 200, response.body);
+
+    return Employee.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body) as Map),
+    );
+  }
+
   Future<Employee?> getById(String id) async {
     final response = await _apiClient.get(
       'employees/${Uri.encodeComponent(id)}',
@@ -71,24 +80,6 @@ class EmployeeApiDataSource {
       return;
     }
 
-    var message = 'Request failed with status $actual.';
-    if (body.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(body);
-        if (decoded is Map<String, dynamic>) {
-          final detail = decoded['detail'];
-          final title = decoded['title'];
-          if (detail is String && detail.isNotEmpty) {
-            message = detail;
-          } else if (title is String && title.isNotEmpty) {
-            message = title;
-          }
-        }
-      } on FormatException {
-        message = body;
-      }
-    }
-
-    throw ApiException(statusCode: actual, message: message);
+    throw ApiException.fromResponse(statusCode: actual, body: body);
   }
 }
