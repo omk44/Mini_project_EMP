@@ -1,87 +1,98 @@
 @baseUrl = http://localhost:5000
+@hrToken = paste-hr-access-token-here
+@employeeToken = paste-employee-access-token-here
+@employeeId = replace-with-created-employee-guid
 
-### Health check (anonymous)
+### Check API availability
 GET {{baseUrl}}/api/health
 
-### OpenAPI document (development only)
-GET {{baseUrl}}/openapi/v1.json
-
-### Log in as HR; copy accessToken into @hrToken
+### HR login
 POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 {
   "email": "hr@example.test",
-  "password": "{{hrPassword}}"
+  "password": "replace-with-hr-password"
 }
 
-### HR can list employees
+### Employee login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "amit@example.test",
+  "password": "replace-with-employee-password"
+}
+
+### Get HR profile
+GET {{baseUrl}}/api/hr/me
+Authorization: Bearer {{hrToken}}
+
+### Update HR profile
+PUT {{baseUrl}}/api/hr/me
+Authorization: Bearer {{hrToken}}
+Content-Type: application/json
+
+{
+  "fullName": "HR Administrator",
+  "email": "hr@example.test",
+  "mobileNumber": "0000000000"
+}
+
+### List employees
 GET {{baseUrl}}/api/employees
 Authorization: Bearer {{hrToken}}
 
-### HR can view an employee
-GET {{baseUrl}}/api/employees/00000000-0000-4000-8000-000000000002
+### Get one employee
+GET {{baseUrl}}/api/employees/{{employeeId}}
 Authorization: Bearer {{hrToken}}
 
-### HR can create an employee
+### Create employee (copy the returned id into @employeeId before update/delete)
 POST {{baseUrl}}/api/employees
 Authorization: Bearer {{hrToken}}
 Content-Type: application/json
 
 {
-  "fullName": "Demo Employee",
-  "email": "demo.employee@example.test",
+  "fullName": "New Employee",
+  "email": "new.employee@example.test",
   "mobileNumber": "0000000004",
   "department": "Engineering",
   "designation": "Developer",
   "joiningDate": "2025-01-15",
+  "isActive": true,
+  "password": "replace-with-a-12-character-password"
+}
+
+### Update employee
+PUT {{baseUrl}}/api/employees/{{employeeId}}
+Authorization: Bearer {{hrToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Updated Employee",
+  "email": "new.employee@example.test",
+  "mobileNumber": "0000000004",
+  "department": "Engineering",
+  "designation": "Senior Developer",
+  "joiningDate": "2025-01-15",
   "isActive": true
 }
 
-### HR can update an employee
-PUT {{baseUrl}}/api/employees/00000000-0000-4000-8000-000000000002
-Authorization: Bearer {{hrToken}}
+### Get employee's own profile
+GET {{baseUrl}}/api/employees/me
+Authorization: Bearer {{employeeToken}}
+
+### Update employee's own profile
+PUT {{baseUrl}}/api/employees/me
+Authorization: Bearer {{employeeToken}}
 Content-Type: application/json
 
 {
   "fullName": "Amit",
   "email": "amit@example.test",
-  "mobileNumber": "0000000002",
-  "department": "Engineering",
-  "designation": "Software Engineer",
-  "joiningDate": "2024-02-01",
-  "isActive": true
+  "mobileNumber": "0000000002"
 }
 
-### HR can delete an employee (use a disposable employee ID)
-DELETE {{baseUrl}}/api/employees/00000000-0000-4000-8000-000000000004
+### Delete employee
+DELETE {{baseUrl}}/api/employees/{{employeeId}}
 Authorization: Bearer {{hrToken}}
-
-### Employee login; copy accessToken into @employeeToken
-POST {{baseUrl}}/api/auth/login
-Content-Type: application/json
-
-{
-  "email": "amit@example.test",
-  "password": "{{employeePassword}}"
-}
-
-### An employee can view only their linked profile
-GET {{baseUrl}}/api/me
-Authorization: Bearer {{employeeToken}}
-
-### Employee requests to manage records must be forbidden
-GET {{baseUrl}}/api/employees
-Authorization: Bearer {{employeeToken}}
-
-### Login with an incorrect password must be rejected
-POST {{baseUrl}}/api/auth/login
-Content-Type: application/json
-
-{
-  "email": "hr@example.test",
-  "password": "incorrect-password"
-}
-
-### Protected API access without a token must be rejected
-GET {{baseUrl}}/api/employees
