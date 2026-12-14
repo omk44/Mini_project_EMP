@@ -84,8 +84,14 @@ flutter analyze
 flutter test
 ```
 
-Local browser login/token handling and offline sync are planned for later
-stages and are not implemented yet. In Development, the API publishes its
+The Flutter web app now signs in through the API. Use the HR account to manage
+employees or the employee account to view only its linked profile. The app
+stores the short-lived bearer token securely, restores a valid session on
+launch, and returns to login when a protected API request receives `401`.
+The API enforces role permissions independently of the UI.
+
+Offline employee storage and synchronization remain planned for a later stage
+and are not implemented yet. In Development, the API publishes its
 OpenAPI document at `http://localhost:5000/openapi/v1.json` and an interactive
 API testing page at `http://localhost:5000/swagger`. On that page, use
 `POST /api/auth/login` with the matching demo email/password and click **Test
