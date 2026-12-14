@@ -2,19 +2,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:employee_app/features/auth/logic/auth_service.dart';
-import 'package:employee_app/features/auth/models/auth_session.dart';
-import 'package:employee_app/features/auth/presentation/auth_controller.dart';
-import 'package:employee_app/features/auth/presentation/auth_gate.dart';
-import 'package:employee_app/features/auth/repositories/auth_repository.dart';
-import 'package:employee_app/features/auth/repositories/auth_session_store.dart';
-import 'package:employee_app/features/employees/logic/employee_service.dart';
-import 'package:employee_app/features/employees/models/employee.dart';
-import 'package:employee_app/features/employees/repositories/employee_repository.dart';
+import 'package:employee_app/features/auth/data/auth_repository.dart';
+import 'package:employee_app/features/employee/data/employee_repository.dart';
+import 'package:employee_app/features/hr/data/hr_repository.dart';
+import 'package:employee_app/features/auth/business/auth_service.dart';
+import 'package:employee_app/features/employee/business/employee_service.dart';
+import 'package:employee_app/core/storage/token_storage.dart';
+import 'package:employee_app/features/auth/data/models/auth_response.dart';
+import 'package:employee_app/features/employee/data/models/employee.dart';
+import 'package:employee_app/features/employee/data/models/employee_input.dart';
+import 'package:employee_app/features/hr/data/models/hr.dart';
+import 'package:employee_app/features/auth/business/auth_provider.dart';
+import 'package:employee_app/features/auth/ui/auth_gate.dart';
+import 'package:employee_app/features/hr/ui/hr_profile_screen.dart';
 
 void main() {
   final employee = Employee(
     id: '00000000-0000-4000-8000-000000000002',
+    createdByHRId: '00000000-0000-4000-8000-000000000010',
     fullName: 'Amit Kumar',
     email: 'amit@example.test',
     mobileNumber: '0000000000',
@@ -23,29 +28,40 @@ void main() {
     joiningDate: DateTime(2024, 1, 15),
     isActive: true,
   );
+  const hr = HR(
+    id: '00000000-0000-4000-8000-000000000010',
+    fullName: 'Rahul',
+    email: 'rahul@example.test',
+    mobileNumber: '0000000001',
+  );
 
-  testWidgets('HR sessions open employee management', (tester) async {
+  testWidgets('HR account opens the HR dashboard', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: _createGate(
-          _session(roles: const ['HR']),
+          _session(accountType: AuthUser.hrAccount),
           _FakeEmployeeRepository(employee),
+          _FakeHrRepository(hr),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Employee Management'), findsOneWidget);
-    expect(find.text('Amit Kumar'), findsOneWidget);
-    expect(find.byTooltip('Sign out'), findsOneWidget);
+    expect(find.text('HR Dashboard'), findsOneWidget);
+    expect(find.text('Manage employees'), findsOneWidget);
+    await tester.tap(find.text('My HR profile'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HrProfileScreen), findsOneWidget);
+    expect(find.text('Rahul'), findsOneWidget);
   });
 
-  testWidgets('employee sessions show only the linked profile', (tester) async {
+  testWidgets('employee account opens only its own profile', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: _createGate(
-          _session(roles: const ['Employee']),
+          _session(accountType: AuthUser.employeeAccount),
           _FakeEmployeeRepository(employee),
+          _FakeHrRepository(hr),
         ),
       ),
     );
@@ -57,55 +73,60 @@ void main() {
     expect(find.byTooltip('Delete employee'), findsNothing);
   });
 
-  testWidgets('successful login opens the account role screen', (tester) async {
-    final session = _session(roles: const ['HR']);
-    final controller = AuthController(
-      AuthService(_FakeAuthRepository(session), _MemorySessionStore(null)),
+  testWidgets('common login routes the account to its own dashboard', (
+    tester,
+  ) async {
+    final provider = AuthProvider(
+      AuthService(
+        _FakeAuthRepository(_session(accountType: AuthUser.hrAccount)),
+        _MemoryTokenStorage(),
+      ),
     );
-
     await tester.pumpWidget(
       MaterialApp(
         home: AuthGate(
-          authController: controller,
+          authProvider: provider,
           employeeService: EmployeeService(_FakeEmployeeRepository(employee)),
+          hrRepository: _FakeHrRepository(hr),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).at(0), 'hr@example.test');
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'ExamplePassword123!',
-    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'password');
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Employee Management'), findsOneWidget);
-    expect(find.text('Amit Kumar'), findsOneWidget);
+    expect(find.text('HR Dashboard'), findsOneWidget);
   });
 }
 
-AuthGate _createGate(AuthSession session, EmployeeRepository repository) {
-  final authController = AuthController(
-    AuthService(_FakeAuthRepository(session), _MemorySessionStore(session)),
+AuthGate _createGate(
+  AuthResponse session,
+  EmployeeRepository employeeRepository,
+  HrRepository hrRepository,
+) {
+  final authProvider = AuthProvider(
+    AuthService(_FakeAuthRepository(session), _MemoryTokenStorage(session)),
   );
-
   return AuthGate(
-    authController: authController,
-    employeeService: EmployeeService(repository),
+    authProvider: authProvider,
+    employeeService: EmployeeService(employeeRepository),
+    hrRepository: hrRepository,
   );
 }
 
-AuthSession _session({required List<String> roles}) => AuthSession(
+AuthResponse _session({required String accountType}) => AuthResponse(
   accessToken: 'access-token',
   expiresAtUtc: DateTime.now().toUtc().add(const Duration(minutes: 30)),
   user: AuthUser(
     userId: '00000000-0000-4000-8000-000000000001',
-    email: roles.contains('HR') ? 'hr@example.test' : 'amit@example.test',
-    roles: roles,
-    employeeId: roles.contains('Employee')
+    email: accountType == AuthUser.hrAccount
+        ? 'hr@example.test'
+        : 'amit@example.test',
+    accountType: accountType,
+    employeeId: accountType == AuthUser.employeeAccount
         ? '00000000-0000-4000-8000-000000000002'
         : null,
   ),
@@ -114,19 +135,19 @@ AuthSession _session({required List<String> roles}) => AuthSession(
 class _FakeAuthRepository implements AuthRepository {
   _FakeAuthRepository(this.session);
 
-  final AuthSession session;
+  final AuthResponse session;
 
   @override
-  Future<AuthSession> login({
+  Future<AuthResponse> login({
     required String email,
     required String password,
   }) async => session;
 }
 
-class _MemorySessionStore implements AuthSessionStore {
-  _MemorySessionStore(this.session);
+class _MemoryTokenStorage implements TokenStorage {
+  _MemoryTokenStorage([this.session]);
 
-  AuthSession? session;
+  AuthResponse? session;
 
   @override
   Future<void> clearSession() async {
@@ -137,10 +158,10 @@ class _MemorySessionStore implements AuthSessionStore {
   Future<String?> readAccessToken() async => session?.accessToken;
 
   @override
-  Future<AuthSession?> readSession() async => session;
+  Future<AuthResponse?> readSession() async => session;
 
   @override
-  Future<void> saveSession(AuthSession value) async {
+  Future<void> saveSession(AuthResponse value) async {
     session = value;
   }
 }
@@ -151,21 +172,37 @@ class _FakeEmployeeRepository implements EmployeeRepository {
   final Employee employee;
 
   @override
-  Future<Employee> getMyProfile() async => employee;
+  Future<List<Employee>> getAll() async => [employee];
 
   @override
-  Future<List<Employee>> getAll() async => [employee];
+  Future<Employee> getMyProfile() async => employee;
 
   @override
   Future<Employee?> getById(String id) async =>
       id == employee.id ? employee : null;
 
   @override
-  Future<Employee> create(Employee value) async => value;
+  Future<Employee> create(EmployeeInput input) async => employee;
 
   @override
   Future<void> update(Employee value) async {}
 
   @override
+  Future<Employee> updateMyProfile(EmployeeProfileInput input) async =>
+      employee;
+
+  @override
   Future<void> delete(String id) async {}
+}
+
+class _FakeHrRepository implements HrRepository {
+  _FakeHrRepository(this.profile);
+
+  final HR profile;
+
+  @override
+  Future<HR> getMyProfile() async => profile;
+
+  @override
+  Future<HR> updateMyProfile(HR value) async => value;
 }

@@ -2,10 +2,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:employee_app/features/employees/logic/employee_service.dart';
-import 'package:employee_app/features/employees/models/employee.dart';
-import 'package:employee_app/features/employees/presentation/employee_screen.dart';
-import 'package:employee_app/features/employees/repositories/employee_repository.dart';
+import 'package:employee_app/features/employee/data/employee_repository.dart';
+import 'package:employee_app/features/employee/business/employee_service.dart';
+import 'package:employee_app/features/employee/data/models/employee.dart';
+import 'package:employee_app/features/employee/data/models/employee_input.dart';
+import 'package:employee_app/features/employee/ui/employee_list_screen.dart';
 
 class FakeEmployeeRepository implements EmployeeRepository {
   FakeEmployeeRepository(this.employee);
@@ -23,10 +24,14 @@ class FakeEmployeeRepository implements EmployeeRepository {
       id == employee.id ? employee : null;
 
   @override
-  Future<Employee> create(Employee value) async => value;
+  Future<Employee> create(EmployeeInput input) async => employee;
 
   @override
   Future<void> update(Employee value) async {}
+
+  @override
+  Future<Employee> updateMyProfile(EmployeeProfileInput input) async =>
+      employee;
 
   @override
   Future<void> delete(String id) async {}
@@ -35,6 +40,7 @@ class FakeEmployeeRepository implements EmployeeRepository {
 void main() {
   final employee = Employee(
     id: '00000000-0000-4000-8000-000000000001',
+    createdByHRId: '00000000-0000-4000-8000-000000000010',
     fullName: 'Taylor Reed',
     email: 'taylor@example.test',
     mobileNumber: '0000000000',
@@ -44,7 +50,7 @@ void main() {
     isActive: true,
   );
 
-  test('employee JSON uses the API field names and date-only format', () {
+  test('employee JSON uses API field names and a date-only format', () {
     final json = employee.toJson();
 
     expect(json['fullName'], 'Taylor Reed');
@@ -53,13 +59,11 @@ void main() {
     expect(Employee.fromJson(json).id, employee.id);
   });
 
-  testWidgets('shows employees returned by the repository', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('shows employees returned by the repository', (tester) async {
     final service = EmployeeService(FakeEmployeeRepository(employee));
 
     await tester.pumpWidget(
-      MaterialApp(home: EmployeeScreen(service: service)),
+      MaterialApp(home: EmployeeListScreen(service: service)),
     );
     await tester.pumpAndSettle();
 
