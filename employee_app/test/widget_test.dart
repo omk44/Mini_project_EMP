@@ -1,30 +1,70 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
-import 'package:employee_app/main.dart';
+import 'package:employee_app/features/employees/logic/employee_service.dart';
+import 'package:employee_app/features/employees/models/employee.dart';
+import 'package:employee_app/features/employees/presentation/employee_screen.dart';
+import 'package:employee_app/features/employees/repositories/employee_repository.dart';
+
+class FakeEmployeeRepository implements EmployeeRepository {
+  FakeEmployeeRepository(this.employee);
+
+  final Employee employee;
+
+  @override
+  Future<List<Employee>> getAll() async => [employee];
+
+  @override
+  Future<Employee?> getById(String id) async =>
+      id == employee.id ? employee : null;
+
+  @override
+  Future<Employee> create(Employee value) async => value;
+
+  @override
+  Future<void> update(Employee value) async {}
+
+  @override
+  Future<void> delete(String id) async {}
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget( MyApp());
+  final employee = Employee(
+    id: '00000000-0000-4000-8000-000000000001',
+    fullName: 'Taylor Reed',
+    email: 'taylor@example.test',
+    mobileNumber: '0000000000',
+    department: 'Engineering',
+    designation: 'Software Engineer',
+    joiningDate: DateTime(2024, 1, 15),
+    isActive: true,
+  );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('employee JSON uses the API field names and date-only format', () {
+    final json = employee.toJson();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(json['fullName'], 'Taylor Reed');
+    expect(json['mobileNumber'], '0000000000');
+    expect(json['joiningDate'], '2024-01-15');
+    expect(Employee.fromJson(json).id, employee.id);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('shows employees returned by the repository', (
+    WidgetTester tester,
+  ) async {
+    final service = EmployeeService(FakeEmployeeRepository(employee));
+
+    await tester.pumpWidget(
+      MaterialApp(home: EmployeeScreen(service: service)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Employee Management'), findsOneWidget);
+    expect(find.text('Taylor Reed'), findsOneWidget);
+    expect(
+      find.textContaining('Software Engineer · Engineering'),
+      findsOneWidget,
+    );
   });
 }
