@@ -1,0 +1,87 @@
+@baseUrl = http://localhost:5000
+
+### Health check (anonymous)
+GET {{baseUrl}}/api/health
+
+### OpenAPI document (development only)
+GET {{baseUrl}}/openapi/v1.json
+
+### Log in as HR; copy accessToken into @hrToken
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "hr@example.test",
+  "password": "{{hrPassword}}"
+}
+
+### HR can list employees
+GET {{baseUrl}}/api/employees
+Authorization: Bearer {{hrToken}}
+
+### HR can view an employee
+GET {{baseUrl}}/api/employees/00000000-0000-4000-8000-000000000002
+Authorization: Bearer {{hrToken}}
+
+### HR can create an employee
+POST {{baseUrl}}/api/employees
+Authorization: Bearer {{hrToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Demo Employee",
+  "email": "demo.employee@example.test",
+  "mobileNumber": "0000000004",
+  "department": "Engineering",
+  "designation": "Developer",
+  "joiningDate": "2025-01-15",
+  "isActive": true
+}
+
+### HR can update an employee
+PUT {{baseUrl}}/api/employees/00000000-0000-4000-8000-000000000002
+Authorization: Bearer {{hrToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Amit",
+  "email": "amit@example.test",
+  "mobileNumber": "0000000002",
+  "department": "Engineering",
+  "designation": "Software Engineer",
+  "joiningDate": "2024-02-01",
+  "isActive": true
+}
+
+### HR can delete an employee (use a disposable employee ID)
+DELETE {{baseUrl}}/api/employees/00000000-0000-4000-8000-000000000004
+Authorization: Bearer {{hrToken}}
+
+### Employee login; copy accessToken into @employeeToken
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "amit@example.test",
+  "password": "{{employeePassword}}"
+}
+
+### An employee can view only their linked profile
+GET {{baseUrl}}/api/me
+Authorization: Bearer {{employeeToken}}
+
+### Employee requests to manage records must be forbidden
+GET {{baseUrl}}/api/employees
+Authorization: Bearer {{employeeToken}}
+
+### Login with an incorrect password must be rejected
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "hr@example.test",
+  "password": "incorrect-password"
+}
+
+### Protected API access without a token must be rejected
+GET {{baseUrl}}/api/employees
