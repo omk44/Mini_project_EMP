@@ -20,6 +20,17 @@ class CachedEmployees extends Table {
   Set<Column<Object>> get primaryKey => {ownerUserId, id};
 }
 
+class CachedHRProfiles extends Table {
+  TextColumn get ownerUserId => text()();
+  TextColumn get id => text()();
+  TextColumn get fullName => text()();
+  TextColumn get email => text()();
+  TextColumn get mobileNumber => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {ownerUserId, id};
+}
+
 @DataClassName('PendingOperationRow')
 class PendingOperations extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -30,7 +41,7 @@ class PendingOperations extends Table {
   DateTimeColumn get createdAt => dateTime()();
 }
 
-@DriftDatabase(tables: [CachedEmployees, PendingOperations])
+@DriftDatabase(tables: [CachedEmployees, CachedHRProfiles, PendingOperations])
 class AppDatabase extends _$AppDatabase {
   AppDatabase({QueryExecutor? executor})
     : super(
@@ -45,5 +56,15 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (migrator) => migrator.createAll(),
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) {
+        await migrator.createTable(cachedHRProfiles);
+      }
+    },
+  );
 }

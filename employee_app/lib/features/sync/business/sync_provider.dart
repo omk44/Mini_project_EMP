@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:employee_app/core/network/connectivity_service.dart';
 import 'package:employee_app/core/storage/token_storage.dart';
+import 'package:employee_app/core/utils/app_error.dart';
 import 'package:employee_app/features/sync/business/sync_service.dart';
 
 class SyncProvider extends ChangeNotifier {
@@ -11,14 +12,17 @@ class SyncProvider extends ChangeNotifier {
     required this.service,
     required this.connectivity,
     required this.tokenStorage,
+    this.retryInterval = const Duration(seconds: 15),
   });
 
   final SyncService service;
   final ConnectivityStatus connectivity;
   final TokenStorage tokenStorage;
+  final Duration retryInterval;
 
   StreamSubscription<bool>? _connectivitySubscription;
   StreamSubscription<int>? _pendingSubscription;
+  Timer? _retryTimer;
   String? _ownerUserId;
   bool _isOnline = true;
   bool _isSyncing = false;
@@ -43,10 +47,21 @@ class SyncProvider extends ChangeNotifier {
           }
         },
         onError: (Object error) {
-          _errorMessage = 'Connectivity status unavailable: $error';
+          AppError.logDebug(
+            'Read connectivity status',
+            error,
+            StackTrace.current,
+          );
+          _errorMessage =
+              'Connectivity status is unavailable. Check your connection.';
           notifyListeners();
         },
       );
+      _retryTimer = Timer.periodic(retryInterval, (_) {
+        if (_isOnline && _pendingCount > 0) {
+          unawaited(synchronizeNow());
+        }
+      });
     }
 
     try {
@@ -56,8 +71,10 @@ class SyncProvider extends ChangeNotifier {
       if (_isOnline) {
         await synchronizeNow();
       }
-    } on Exception catch (error) {
-      _errorMessage = 'Could not initialize synchronization: $error';
+    } catch (error, stackTrace) {
+      AppError.logDebug('Initialize synchronization', error, stackTrace);
+      _errorMessage =
+          'Could not initialize synchronization. ${AppError.message(error)}';
       notifyListeners();
     }
   }
@@ -72,13 +89,16 @@ class SyncProvider extends ChangeNotifier {
     try {
       await _watchCurrentAccount();
       await service.synchronizePendingOperations();
-    } on Exception catch (error) {
-      _errorMessage = error.toString();
+    } catch (error, stackTrace) {
+      AppError.logDebug('Synchronize pending changes', error, stackTrace);
+      _errorMessage = AppError.message(error);
     } finally {
       try {
         _pendingCount = await service.pendingCount();
-      } on Exception catch (error) {
-        _errorMessage = 'Could not read the pending sync queue: $error';
+      } catch (error, stackTrace) {
+        AppError.logDebug('Read pending sync queue', error, stackTrace);
+        _errorMessage =
+            'Could not read the pending sync queue. ${AppError.message(error)}';
       }
       _isSyncing = false;
       notifyListeners();
@@ -99,11 +119,26 @@ class SyncProvider extends ChangeNotifier {
           .watchPendingCount(ownerUserId)
           .listen(
             (count) {
+              final shouldSync =
+                  count > _pendingCount &&
+                  count > 0 &&
+                  _isOnline &&
+                  !_isSyncing;
               _pendingCount = count;
               notifyListeners();
+              if (shouldSync) {
+                unawaited(synchronizeNow());
+              }
             },
             onError: (Object error) {
-              _errorMessage = 'Could not read the pending sync queue: $error';
+              AppError.logDebug(
+                'Watch pending sync queue',
+                error,
+                StackTrace.current,
+              );
+              _errorMessage =
+                  'Could not read the pending sync queue. '
+                  '${AppError.message(error)}';
               notifyListeners();
             },
           );
@@ -112,6 +147,7 @@ class SyncProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _retryTimer?.cancel();
     unawaited(_connectivitySubscription?.cancel());
     unawaited(_pendingSubscription?.cancel());
     super.dispose();

@@ -29,12 +29,17 @@ class PendingOperationStorage {
         );
   }
 
-  Future<List<PendingOperation>> getForUser(String ownerUserId) async {
-    final rows =
-        await (_database.select(_database.pendingOperations)
-              ..where((row) => row.ownerUserId.equals(ownerUserId))
-              ..orderBy([(row) => OrderingTerm.asc(row.id)]))
-            .get();
+  Future<List<PendingOperation>> getForUser(
+    String ownerUserId, {
+    Set<String>? operationTypes,
+  }) async {
+    final query = _database.select(_database.pendingOperations)
+      ..where((row) => row.ownerUserId.equals(ownerUserId));
+    if (operationTypes != null) {
+      query.where((row) => row.operation.isIn(operationTypes));
+    }
+    final rows = await (query..orderBy([(row) => OrderingTerm.asc(row.id)]))
+        .get();
     return rows
         .map(
           (row) => PendingOperation(

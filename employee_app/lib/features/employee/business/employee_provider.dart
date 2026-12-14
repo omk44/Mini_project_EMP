@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:employee_app/core/utils/app_error.dart';
 import 'package:employee_app/features/employee/business/employee_service.dart';
 import 'package:employee_app/features/employee/data/models/employee.dart';
 import 'package:employee_app/features/employee/data/models/employee_input.dart';
@@ -22,8 +23,9 @@ class EmployeeProvider extends ChangeNotifier {
 
     try {
       employeeProfile = await _service.getMyProfile();
-    } catch (error) {
-      errorMessage = error.toString();
+    } catch (error, stackTrace) {
+      AppError.logDebug('Load employee profile', error, stackTrace);
+      errorMessage = AppError.message(error);
     } finally {
       isLoading = false;
       notifyListeners();
@@ -42,8 +44,9 @@ class EmployeeProvider extends ChangeNotifier {
 
     try {
       employees = await _service.getAll();
-    } catch (error) {
-      errorMessage = error.toString();
+    } catch (error, stackTrace) {
+      AppError.logDebug('Load employees', error, stackTrace);
+      errorMessage = AppError.message(error);
     } finally {
       isLoading = false;
       notifyListeners();
@@ -83,8 +86,9 @@ class EmployeeProvider extends ChangeNotifier {
 
     try {
       await mutation();
-    } catch (error) {
-      errorMessage = error.toString();
+    } catch (error, stackTrace) {
+      AppError.logDebug('Save employee changes', error, stackTrace);
+      errorMessage = AppError.message(error);
     } finally {
       isSaving = false;
       notifyListeners();

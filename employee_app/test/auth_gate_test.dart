@@ -93,12 +93,60 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Choose your account type to continue.'), findsOneWidget);
+    expect(
+      find.text(
+        'For your login email and password, contact your HR team if you do not have them.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('HR / Admin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in as HR / Admin'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).at(0), 'hr@example.test');
     await tester.enterText(find.byType(TextFormField).at(1), 'password');
-    await tester.tap(find.text('Sign in'));
+    await tester.ensureVisible(find.text('Sign in as HR / Admin'));
+    await tester.tap(find.text('Sign in as HR / Admin'));
     await tester.pumpAndSettle();
 
     expect(find.text('HR Dashboard'), findsOneWidget);
+  });
+
+  testWidgets('login rejects an account that does not match selected role', (
+    tester,
+  ) async {
+    final tokenStorage = _MemoryTokenStorage();
+    final provider = AuthProvider(
+      AuthService(
+        _FakeAuthRepository(_session(accountType: AuthUser.hrAccount)),
+        tokenStorage,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AuthGate(
+          authProvider: provider,
+          employeeService: EmployeeService(_FakeEmployeeRepository(employee)),
+          hrRepository: _FakeHrRepository(hr),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'hr@example.test');
+    await tester.enterText(find.byType(TextFormField).at(1), 'password');
+    await tester.ensureVisible(find.text('Sign in as Employee'));
+    await tester.tap(find.text('Sign in as Employee'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'This account is registered as HR / Admin. Select the matching option and try again.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('HR Dashboard'), findsNothing);
+    expect(tokenStorage.session, isNull);
   });
 }
 

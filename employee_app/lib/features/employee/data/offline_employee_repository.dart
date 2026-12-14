@@ -1,27 +1,30 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
-
 import 'package:employee_app/core/network/connectivity_service.dart';
 import 'package:employee_app/core/storage/token_storage.dart';
+import 'package:employee_app/core/utils/app_error.dart';
 import 'package:employee_app/features/auth/data/models/auth_response.dart';
 import 'package:employee_app/features/employee/data/models/employee.dart';
 import 'package:employee_app/features/employee/data/models/employee_input.dart';
 import 'package:employee_app/features/sync/data/models/pending_operation.dart';
 import 'package:employee_app/features/employee/data/employee_local_storage.dart';
+import 'package:employee_app/features/employee/data/pending_employee_credential_storage.dart';
 import 'package:employee_app/features/sync/data/pending_operation_storage.dart';
 import 'package:employee_app/features/employee/data/employee_repository.dart';
+import 'package:uuid/uuid.dart';
 
 class OfflineEmployeeRepository implements EmployeeRepository {
   OfflineEmployeeRepository({
     required this.remote,
     required this.employeeStorage,
     required this.pendingStorage,
+    required this.pendingCredentialStorage,
     required this.connectivity,
     required this.tokenStorage,
   });
 
+  static const _createEmployee = 'create_employee';
   static const _updateEmployee = 'update_employee';
   static const _updateMyProfile = 'update_my_profile';
   static const _deleteEmployee = 'delete_employee';
@@ -29,6 +32,7 @@ class OfflineEmployeeRepository implements EmployeeRepository {
   final EmployeeRepository remote;
   final EmployeeStorage employeeStorage;
   final PendingOperationStorage pendingStorage;
+  final PendingEmployeeCredentialStorage pendingCredentialStorage;
   final ConnectivityStatus connectivity;
   final TokenStorage tokenStorage;
 
@@ -110,27 +114,72 @@ class OfflineEmployeeRepository implements EmployeeRepository {
 
   @override
   Future<Employee> create(EmployeeInput input) async {
-    if (!await connectivity.hasNetworkConnection()) {
-      throw StateError(
-        'Creating employee accounts requires an internet connection.',
-      );
+    final user = await _requireUser();
+    if (!user.isHr) {
+      throw StateError('Only HR accounts can create employee accounts.');
+    }
+    if (input.initialPassword == null || input.initialPassword!.isEmpty) {
+      throw ArgumentError('An initial employee password is required.');
     }
 
-    final user = await _requireUser();
+    final identifiedInput = input.copyWith(id: input.id ?? const Uuid().v4());
+    if (!await connectivity.hasNetworkConnection()) {
+      return _queueCreation(user.userId, identifiedInput);
+    }
+
     try {
-      final employee = await remote.create(input);
+      final employee = await remote.create(identifiedInput);
       await employeeStorage.save(user.userId, employee);
       return employee;
     } on Exception catch (error) {
       if (!_isNetworkFailure(error)) {
         rethrow;
       }
-      throw StateError(
-        'The employee could not be confirmed as created. Check the employee '
-        'list before retrying; account passwords are not stored for offline '
-        'creation.',
-      );
+      return _queueCreation(user.userId, identifiedInput);
     }
+  }
+
+  Future<Employee> _queueCreation(
+    String ownerUserId,
+    EmployeeInput input,
+  ) async {
+    final employeeId = input.id!;
+    final password = input.initialPassword!;
+    final employee = Employee(
+      id: employeeId,
+      createdByHRId: ownerUserId,
+      fullName: input.fullName.trim(),
+      email: input.email.trim().toLowerCase(),
+      mobileNumber: input.mobileNumber.trim(),
+      department: input.department.trim(),
+      designation: input.designation.trim(),
+      joiningDate: input.joiningDate,
+      isActive: input.isActive,
+    );
+
+    await pendingCredentialStorage.savePassword(
+      ownerUserId: ownerUserId,
+      employeeId: employeeId,
+      password: password,
+    );
+    try {
+      await employeeStorage.save(ownerUserId, employee);
+      await pendingStorage.enqueue(
+        ownerUserId: ownerUserId,
+        entityId: employeeId,
+        operation: _createEmployee,
+        payload: employee.toJson(),
+      );
+    } on Exception catch (error, stackTrace) {
+      await employeeStorage.remove(ownerUserId, employeeId);
+      await pendingCredentialStorage.deletePassword(
+        ownerUserId: ownerUserId,
+        employeeId: employeeId,
+      );
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+
+    return employee;
   }
 
   @override
@@ -251,7 +300,15 @@ class OfflineEmployeeRepository implements EmployeeRepository {
       return;
     }
 
-    final operations = await pendingStorage.getForUser(user.user.userId);
+    final operations = await pendingStorage.getForUser(
+      user.user.userId,
+      operationTypes: const {
+        _createEmployee,
+        _updateEmployee,
+        _updateMyProfile,
+        _deleteEmployee,
+      },
+    );
     for (final operation in operations) {
       if (!await _synchronizeOperation(operation)) {
         break;
@@ -271,6 +328,54 @@ class OfflineEmployeeRepository implements EmployeeRepository {
 
     try {
       switch (operation.operation) {
+        case _createEmployee:
+          final localEmployee = Employee.fromJson(payload);
+          final existingEmployee = await remote.getById(operation.entityId);
+          if (existingEmployee != null) {
+            if (existingEmployee.createdByHRId != operation.ownerUserId ||
+                existingEmployee.email.toLowerCase() !=
+                    localEmployee.email.toLowerCase()) {
+              throw StateError(
+                'The queued employee ID is already used by another account.',
+              );
+            }
+            await employeeStorage.save(operation.ownerUserId, existingEmployee);
+          } else {
+            final password = await pendingCredentialStorage.readPassword(
+              ownerUserId: operation.ownerUserId,
+              employeeId: operation.entityId,
+            );
+            if (password == null) {
+              throw StateError(
+                'The saved password for ${localEmployee.email} is unavailable. '
+                'Remove and recreate this pending employee account.',
+              );
+            }
+            final employee = await remote.create(
+              EmployeeInput(
+                id: localEmployee.id,
+                fullName: localEmployee.fullName,
+                email: localEmployee.email,
+                mobileNumber: localEmployee.mobileNumber,
+                department: localEmployee.department,
+                designation: localEmployee.designation,
+                joiningDate: localEmployee.joiningDate,
+                isActive: localEmployee.isActive,
+                initialPassword: password,
+              ),
+            );
+            if (employee.id != localEmployee.id) {
+              throw StateError(
+                'The API did not preserve the queued employee ID; '
+                'the pending creation was kept for retry.',
+              );
+            }
+            await employeeStorage.save(operation.ownerUserId, employee);
+          }
+          await pendingCredentialStorage.deletePassword(
+            ownerUserId: operation.ownerUserId,
+            employeeId: operation.entityId,
+          );
         case _updateEmployee:
           await remote.update(Employee.fromJson(payload));
         case _updateMyProfile:
@@ -326,6 +431,5 @@ class OfflineEmployeeRepository implements EmployeeRepository {
 
   Future<AuthResponse?> _currentUser() => tokenStorage.readSession();
 
-  bool _isNetworkFailure(Exception error) =>
-      error is http.ClientException || error is TimeoutException;
+  bool _isNetworkFailure(Exception error) => AppError.isNetworkFailure(error);
 }

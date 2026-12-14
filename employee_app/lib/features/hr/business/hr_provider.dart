@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:employee_app/core/utils/app_error.dart';
 import 'package:employee_app/features/hr/data/hr_repository.dart';
 import 'package:employee_app/features/hr/data/models/hr.dart';
 
@@ -19,8 +20,9 @@ class HrProvider extends ChangeNotifier {
     notifyListeners();
     try {
       profile = await _repository.getMyProfile();
-    } catch (error) {
-      errorMessage = error.toString();
+    } catch (error, stackTrace) {
+      AppError.logDebug('Load HR profile', error, stackTrace);
+      errorMessage = AppError.message(error);
     } finally {
       isLoading = false;
       notifyListeners();
@@ -33,8 +35,9 @@ class HrProvider extends ChangeNotifier {
     notifyListeners();
     try {
       profile = await _repository.updateMyProfile(updatedProfile);
-    } catch (error) {
-      errorMessage = error.toString();
+    } catch (error, stackTrace) {
+      AppError.logDebug('Save HR profile', error, stackTrace);
+      errorMessage = AppError.message(error);
     } finally {
       isSaving = false;
       notifyListeners();

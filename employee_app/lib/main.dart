@@ -14,8 +14,10 @@ import 'package:employee_app/features/employee/business/employee_service.dart';
 import 'package:employee_app/features/employee/data/employee_api_service.dart';
 import 'package:employee_app/features/employee/data/employee_local_storage.dart';
 import 'package:employee_app/features/employee/data/offline_employee_repository.dart';
+import 'package:employee_app/features/employee/data/pending_employee_credential_storage.dart';
 import 'package:employee_app/features/employee/data/remote_employee_repository.dart';
 import 'package:employee_app/features/hr/data/hr_api_service.dart';
+import 'package:employee_app/features/hr/data/hr_local_storage.dart';
 import 'package:employee_app/features/hr/data/hr_repository.dart';
 import 'package:employee_app/features/sync/business/sync_provider.dart';
 import 'package:employee_app/features/sync/business/sync_service.dart';
@@ -35,18 +37,29 @@ void main() {
 
   final connectivity = ConnectivityService();
   final database = AppDatabase();
+  final pendingOperationStorage = PendingOperationStorage(database);
   final employeeApiService = EmployeeApiService(apiClient);
   final remoteEmployeeRepository = RemoteEmployeeRepository(employeeApiService);
   final employeeRepository = OfflineEmployeeRepository(
     remote: remoteEmployeeRepository,
     employeeStorage: EmployeeStorage(database),
-    pendingStorage: PendingOperationStorage(database),
+    pendingStorage: pendingOperationStorage,
+    pendingCredentialStorage: SecurePendingEmployeeCredentialStorage(),
     connectivity: connectivity,
     tokenStorage: tokenStorage,
   );
   final employeeService = EmployeeService(employeeRepository);
-  final hrRepository = RemoteHrRepository(HrApiService(apiClient));
-  final syncService = SyncService(employeeRepository);
+  final hrRepository = OfflineHrRepository(
+    remote: RemoteHrRepository(HrApiService(apiClient)),
+    localStorage: HrLocalStorage(database),
+    pendingStorage: pendingOperationStorage,
+    connectivity: connectivity,
+    tokenStorage: tokenStorage,
+  );
+  final syncService = SyncService(
+    employeeRepository,
+    hrRepository: hrRepository,
+  );
   final syncProvider = SyncProvider(
     service: syncService,
     connectivity: connectivity,

@@ -53,11 +53,14 @@ class _SyncStatusBannerState extends State<SyncStatusBanner> {
       service.pendingCount,
       service.errorMessage,
     )) {
-      (false, _, _, _) => 'Offline. Saved employee data is available.',
-      (true, true, _, _) => 'Syncing employee changes...',
+      (false, _, final count, _) when count > 0 =>
+        '$count change${count == 1 ? '' : 's'} saved locally. '
+            'They will sync when the connection returns.',
+      (false, _, _, _) => 'Offline. Saved data is available.',
+      (true, true, _, _) => 'Syncing saved changes...',
       (true, false, _, final String error) => 'Sync failed: $error',
       (true, false, final count, _) when count > 0 =>
-        '$count employee change${count == 1 ? '' : 's'} waiting to sync.',
+        '$count change${count == 1 ? '' : 's'} waiting to sync.',
       _ => null,
     };
 

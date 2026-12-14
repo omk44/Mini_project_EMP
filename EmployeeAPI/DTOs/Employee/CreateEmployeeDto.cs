@@ -5,6 +5,11 @@ namespace StaffSync.DTOs.Employee;
 /// <summary>Profile and initial credential used by HR to create an employee account.</summary>
 public sealed record CreateEmployeeDto
 {
+    /// <summary>
+    /// Optional client-generated identifier for retry-safe offline synchronization.
+    /// </summary>
+    public Guid? Id { get; init; }
+
     /// <summary>Employee full name.</summary>
     [Required, StringLength(120)]
     public required string FullName { get; init; }

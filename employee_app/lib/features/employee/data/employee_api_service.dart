@@ -46,6 +46,7 @@ class EmployeeApiService {
     final response = await _apiClient.postJson(
       ApiEndpoints.employees,
       jsonEncode({
+        if (input.id != null) 'id': input.id,
         'fullName': input.fullName.trim(),
         'email': input.email.trim().toLowerCase(),
         'mobileNumber': input.mobileNumber.trim(),

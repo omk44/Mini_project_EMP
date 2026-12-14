@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:employee_app/core/utils/app_error.dart';
 import 'package:employee_app/features/auth/business/auth_service.dart';
 import 'package:employee_app/features/auth/data/models/auth_response.dart';
 
@@ -17,23 +18,34 @@ class AuthProvider extends ChangeNotifier {
     errorMessage = null;
     try {
       session = await _service.restoreSession();
-    } catch (error) {
-      errorMessage = 'Could not restore the saved login: $error';
+    } catch (error, stackTrace) {
+      AppError.logDebug('Restore saved login', error, stackTrace);
+      errorMessage =
+          'Could not restore the saved login. ${AppError.message(error)}';
     } finally {
       isInitializing = false;
       notifyListeners();
     }
   }
 
-  Future<void> login({required String email, required String password}) async {
+  Future<void> login({
+    required String email,
+    required String password,
+    String? expectedAccountType,
+  }) async {
     errorMessage = null;
     isBusy = true;
     notifyListeners();
 
     try {
-      session = await _service.login(email: email, password: password);
-    } catch (error) {
-      errorMessage = error.toString();
+      session = await _service.login(
+        email: email,
+        password: password,
+        expectedAccountType: expectedAccountType,
+      );
+    } catch (error, stackTrace) {
+      AppError.logDebug('Sign in', error, stackTrace);
+      errorMessage = AppError.message(error);
     } finally {
       isBusy = false;
       notifyListeners();
@@ -48,8 +60,10 @@ class AuthProvider extends ChangeNotifier {
       await _service.logout();
       session = null;
       errorMessage = null;
-    } catch (error) {
-      errorMessage = 'Could not clear the saved login: $error';
+    } catch (error, stackTrace) {
+      AppError.logDebug('Clear saved login', error, stackTrace);
+      errorMessage =
+          'Could not clear the saved login. ${AppError.message(error)}';
     } finally {
       isBusy = false;
       notifyListeners();
@@ -63,9 +77,11 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       await _service.logout();
-    } catch (error) {
+    } catch (error, stackTrace) {
+      AppError.logDebug('Clear expired login', error, stackTrace);
       errorMessage =
-          'Your session expired, but the saved login could not be cleared: $error';
+          'Your session expired, but the saved login could not be cleared. '
+          '${AppError.message(error)}';
       notifyListeners();
     }
   }

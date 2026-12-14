@@ -1,3 +1,4 @@
+import 'package:employee_app/core/utils/app_error.dart';
 import 'package:employee_app/core/storage/token_storage.dart';
 import 'package:employee_app/features/auth/data/models/auth_response.dart';
 import 'package:employee_app/features/auth/data/auth_repository.dart';
@@ -11,6 +12,7 @@ class AuthService {
   Future<AuthResponse> login({
     required String email,
     required String password,
+    String? expectedAccountType,
   }) async {
     if (email.trim().isEmpty || password.isEmpty) {
       throw ArgumentError('Email and password are required.');
@@ -22,6 +24,17 @@ class AuthService {
     );
     if (session.isExpired) {
       throw StateError('The API returned an expired login session.');
+    }
+    if (expectedAccountType != null &&
+        session.user.accountType != expectedAccountType) {
+      final actualRole = session.user.isHr
+          ? 'HR / Admin'
+          : session.user.isEmployee
+          ? 'Employee'
+          : session.user.accountType;
+      throw UserFacingException(
+        'This account is registered as $actualRole. Select the matching option and try again.',
+      );
     }
 
     await _tokenStorage.saveSession(session);

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'package:employee_app/core/widgets/custom_button.dart';
+import 'package:employee_app/core/utils/app_error.dart';
 import 'package:employee_app/features/employee/business/employee_service.dart';
 import 'package:employee_app/features/employee/ui/employee_list_screen.dart';
 import 'package:employee_app/features/hr/data/hr_repository.dart';
@@ -10,7 +13,7 @@ import 'package:employee_app/features/sync/business/sync_provider.dart';
 import 'package:employee_app/features/sync/ui/widgets/sync_status_banner.dart';
 import 'package:employee_app/features/sync/ui/widgets/sync_status_badge.dart';
 
-class HrDashboardScreen extends StatelessWidget {
+class HrDashboardScreen extends StatefulWidget {
   const HrDashboardScreen({
     super.key,
     required this.employeeService,
@@ -24,12 +27,31 @@ class HrDashboardScreen extends StatelessWidget {
   final VoidCallback onLogout;
   final SyncProvider? syncProvider;
 
+  @override
+  State<HrDashboardScreen> createState() => _HrDashboardScreenState();
+}
+
+class _HrDashboardScreenState extends State<HrDashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_warmProfileCache());
+  }
+
+  Future<void> _warmProfileCache() async {
+    try {
+      await widget.hrRepository.getMyProfile();
+    } catch (error, stackTrace) {
+      AppError.logDebug('Warm HR profile cache', error, stackTrace);
+    }
+  }
+
   void _openEmployees(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => EmployeeListScreen(
-          service: employeeService,
-          syncProvider: syncProvider,
+          service: widget.employeeService,
+          syncProvider: widget.syncProvider,
         ),
       ),
     );
@@ -38,7 +60,10 @@ class HrDashboardScreen extends StatelessWidget {
   void _openProfile(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => HrProfileScreen(repository: hrRepository),
+        builder: (context) => HrProfileScreen(
+          repository: widget.hrRepository,
+          syncProvider: widget.syncProvider,
+        ),
       ),
     );
   }
@@ -48,11 +73,11 @@ class HrDashboardScreen extends StatelessWidget {
     appBar: AppBar(
       title: const Text('HR Dashboard'),
       actions: [
-        if (syncProvider case final provider?)
+        if (widget.syncProvider case final provider?)
           SyncStatusBadge(provider: provider),
         IconButton(
           tooltip: 'Sign out',
-          onPressed: onLogout,
+          onPressed: widget.onLogout,
           icon: const Icon(Icons.logout),
         ),
       ],
@@ -60,7 +85,7 @@ class HrDashboardScreen extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (syncProvider case final provider?)
+        if (widget.syncProvider case final provider?)
           SyncStatusBanner(syncProvider: provider),
         CustomButton(
           label: 'My HR profile',

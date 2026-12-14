@@ -116,12 +116,19 @@ The Flutter web app now signs in through the API. Use the HR account to manage
 employees or the employee account to view only its linked profile. The app
 stores the short-lived bearer token securely, restores a valid session on
 launch, and returns to login when a protected API request receives `401`.
-The API enforces account-type permissions independently of the UI.
+The login screen lets users choose Employee or HR / Admin and checks that the
+selected account type matches the account returned by the API. The API enforces
+account-type permissions independently of the UI.
 
 The Flutter app supports local employee storage and queued synchronization
-when connectivity returns. Account creation still requires a network
-connection so passwords are never stored in the offline queue. In Development,
-the API publishes its
+when connectivity returns. Offline employee creation stores profile data in
+SQLite and keeps the initial password separately in encrypted secure storage
+until the API confirms creation; credentials are never written to the sync
+queue. Pending changes retry automatically when the network or API returns.
+The HR profile is cached locally after a successful fetch and remains viewable
+while the API is unavailable. API failures are shown as concise user messages;
+request details and status codes are logged only in debug builds.
+In Development, the API publishes its
 OpenAPI document at `http://localhost:5000/openapi/v1.json` and an interactive
 API testing page at `http://localhost:5000/swagger`. On that page, use
 `POST /api/auth/login` with the matching demo email/password and click **Test

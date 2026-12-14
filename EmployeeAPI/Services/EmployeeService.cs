@@ -61,11 +61,40 @@ public sealed class EmployeeService(
         }
 
         var email = NormalizeEmail(request.Email);
+        var employeeId = request.Id ?? Guid.NewGuid();
+        if (request.Id == Guid.Empty)
+        {
+            throw new ArgumentException("Employee ID cannot be empty.");
+        }
+
+        var existingEmployee = await employeeRepository.GetByIdAsync(
+            employeeId,
+            cancellationToken
+        );
+        if (existingEmployee is not null)
+        {
+            if (
+                existingEmployee.CreatedByHRId == hrId
+                && string.Equals(
+                    existingEmployee.Email,
+                    email,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+            {
+                return ToResponse(existingEmployee);
+            }
+
+            throw new ConflictException(
+                "The requested employee ID is already in use."
+            );
+        }
+
         await EnsureEmailAvailableAsync(email, excludedEmployeeId: null, cancellationToken);
 
         var employee = new Employee
         {
-            Id = Guid.NewGuid(),
+            Id = employeeId,
             CreatedByHRId = hrId,
             FullName = request.FullName.Trim(),
             Email = email,

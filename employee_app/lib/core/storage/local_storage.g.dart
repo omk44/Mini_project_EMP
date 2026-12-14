@@ -691,6 +691,377 @@ class CachedEmployeesCompanion extends UpdateCompanion<CachedEmployee> {
   }
 }
 
+class $CachedHRProfilesTable extends CachedHRProfiles
+    with TableInfo<$CachedHRProfilesTable, CachedHRProfile> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedHRProfilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fullNameMeta = const VerificationMeta(
+    'fullName',
+  );
+  @override
+  late final GeneratedColumn<String> fullName = GeneratedColumn<String>(
+    'full_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mobileNumberMeta = const VerificationMeta(
+    'mobileNumber',
+  );
+  @override
+  late final GeneratedColumn<String> mobileNumber = GeneratedColumn<String>(
+    'mobile_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    ownerUserId,
+    id,
+    fullName,
+    email,
+    mobileNumber,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_h_r_profiles';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedHRProfile> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerUserIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('full_name')) {
+      context.handle(
+        _fullNameMeta,
+        fullName.isAcceptableOrUnknown(data['full_name']!, _fullNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fullNameMeta);
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_emailMeta);
+    }
+    if (data.containsKey('mobile_number')) {
+      context.handle(
+        _mobileNumberMeta,
+        mobileNumber.isAcceptableOrUnknown(
+          data['mobile_number']!,
+          _mobileNumberMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_mobileNumberMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {ownerUserId, id};
+  @override
+  CachedHRProfile map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedHRProfile(
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      fullName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}full_name'],
+      )!,
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      )!,
+      mobileNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mobile_number'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedHRProfilesTable createAlias(String alias) {
+    return $CachedHRProfilesTable(attachedDatabase, alias);
+  }
+}
+
+class CachedHRProfile extends DataClass implements Insertable<CachedHRProfile> {
+  final String ownerUserId;
+  final String id;
+  final String fullName;
+  final String email;
+  final String mobileNumber;
+  const CachedHRProfile({
+    required this.ownerUserId,
+    required this.id,
+    required this.fullName,
+    required this.email,
+    required this.mobileNumber,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    map['id'] = Variable<String>(id);
+    map['full_name'] = Variable<String>(fullName);
+    map['email'] = Variable<String>(email);
+    map['mobile_number'] = Variable<String>(mobileNumber);
+    return map;
+  }
+
+  CachedHRProfilesCompanion toCompanion(bool nullToAbsent) {
+    return CachedHRProfilesCompanion(
+      ownerUserId: Value(ownerUserId),
+      id: Value(id),
+      fullName: Value(fullName),
+      email: Value(email),
+      mobileNumber: Value(mobileNumber),
+    );
+  }
+
+  factory CachedHRProfile.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedHRProfile(
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      id: serializer.fromJson<String>(json['id']),
+      fullName: serializer.fromJson<String>(json['fullName']),
+      email: serializer.fromJson<String>(json['email']),
+      mobileNumber: serializer.fromJson<String>(json['mobileNumber']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'id': serializer.toJson<String>(id),
+      'fullName': serializer.toJson<String>(fullName),
+      'email': serializer.toJson<String>(email),
+      'mobileNumber': serializer.toJson<String>(mobileNumber),
+    };
+  }
+
+  CachedHRProfile copyWith({
+    String? ownerUserId,
+    String? id,
+    String? fullName,
+    String? email,
+    String? mobileNumber,
+  }) => CachedHRProfile(
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    id: id ?? this.id,
+    fullName: fullName ?? this.fullName,
+    email: email ?? this.email,
+    mobileNumber: mobileNumber ?? this.mobileNumber,
+  );
+  CachedHRProfile copyWithCompanion(CachedHRProfilesCompanion data) {
+    return CachedHRProfile(
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      id: data.id.present ? data.id.value : this.id,
+      fullName: data.fullName.present ? data.fullName.value : this.fullName,
+      email: data.email.present ? data.email.value : this.email,
+      mobileNumber: data.mobileNumber.present
+          ? data.mobileNumber.value
+          : this.mobileNumber,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedHRProfile(')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('id: $id, ')
+          ..write('fullName: $fullName, ')
+          ..write('email: $email, ')
+          ..write('mobileNumber: $mobileNumber')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(ownerUserId, id, fullName, email, mobileNumber);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedHRProfile &&
+          other.ownerUserId == this.ownerUserId &&
+          other.id == this.id &&
+          other.fullName == this.fullName &&
+          other.email == this.email &&
+          other.mobileNumber == this.mobileNumber);
+}
+
+class CachedHRProfilesCompanion extends UpdateCompanion<CachedHRProfile> {
+  final Value<String> ownerUserId;
+  final Value<String> id;
+  final Value<String> fullName;
+  final Value<String> email;
+  final Value<String> mobileNumber;
+  final Value<int> rowid;
+  const CachedHRProfilesCompanion({
+    this.ownerUserId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.fullName = const Value.absent(),
+    this.email = const Value.absent(),
+    this.mobileNumber = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedHRProfilesCompanion.insert({
+    required String ownerUserId,
+    required String id,
+    required String fullName,
+    required String email,
+    required String mobileNumber,
+    this.rowid = const Value.absent(),
+  }) : ownerUserId = Value(ownerUserId),
+       id = Value(id),
+       fullName = Value(fullName),
+       email = Value(email),
+       mobileNumber = Value(mobileNumber);
+  static Insertable<CachedHRProfile> custom({
+    Expression<String>? ownerUserId,
+    Expression<String>? id,
+    Expression<String>? fullName,
+    Expression<String>? email,
+    Expression<String>? mobileNumber,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (id != null) 'id': id,
+      if (fullName != null) 'full_name': fullName,
+      if (email != null) 'email': email,
+      if (mobileNumber != null) 'mobile_number': mobileNumber,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedHRProfilesCompanion copyWith({
+    Value<String>? ownerUserId,
+    Value<String>? id,
+    Value<String>? fullName,
+    Value<String>? email,
+    Value<String>? mobileNumber,
+    Value<int>? rowid,
+  }) {
+    return CachedHRProfilesCompanion(
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      id: id ?? this.id,
+      fullName: fullName ?? this.fullName,
+      email: email ?? this.email,
+      mobileNumber: mobileNumber ?? this.mobileNumber,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (fullName.present) {
+      map['full_name'] = Variable<String>(fullName.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (mobileNumber.present) {
+      map['mobile_number'] = Variable<String>(mobileNumber.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedHRProfilesCompanion(')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('id: $id, ')
+          ..write('fullName: $fullName, ')
+          ..write('email: $email, ')
+          ..write('mobileNumber: $mobileNumber, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $PendingOperationsTable extends PendingOperations
     with TableInfo<$PendingOperationsTable, PendingOperationRow> {
   @override
@@ -1103,6 +1474,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CachedEmployeesTable cachedEmployees = $CachedEmployeesTable(
     this,
   );
+  late final $CachedHRProfilesTable cachedHRProfiles = $CachedHRProfilesTable(
+    this,
+  );
   late final $PendingOperationsTable pendingOperations =
       $PendingOperationsTable(this);
   @override
@@ -1111,6 +1485,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     cachedEmployees,
+    cachedHRProfiles,
     pendingOperations,
   ];
 }
@@ -1456,6 +1831,225 @@ typedef $$CachedEmployeesTableProcessedTableManager =
       CachedEmployee,
       PrefetchHooks Function()
     >;
+typedef $$CachedHRProfilesTableCreateCompanionBuilder =
+    CachedHRProfilesCompanion Function({
+      required String ownerUserId,
+      required String id,
+      required String fullName,
+      required String email,
+      required String mobileNumber,
+      Value<int> rowid,
+    });
+typedef $$CachedHRProfilesTableUpdateCompanionBuilder =
+    CachedHRProfilesCompanion Function({
+      Value<String> ownerUserId,
+      Value<String> id,
+      Value<String> fullName,
+      Value<String> email,
+      Value<String> mobileNumber,
+      Value<int> rowid,
+    });
+
+class $$CachedHRProfilesTableFilterComposer
+    extends Composer<_$AppDatabase, $CachedHRProfilesTable> {
+  $$CachedHRProfilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fullName => $composableBuilder(
+    column: $table.fullName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mobileNumber => $composableBuilder(
+    column: $table.mobileNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedHRProfilesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CachedHRProfilesTable> {
+  $$CachedHRProfilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fullName => $composableBuilder(
+    column: $table.fullName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mobileNumber => $composableBuilder(
+    column: $table.mobileNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedHRProfilesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CachedHRProfilesTable> {
+  $$CachedHRProfilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get fullName =>
+      $composableBuilder(column: $table.fullName, builder: (column) => column);
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<String> get mobileNumber => $composableBuilder(
+    column: $table.mobileNumber,
+    builder: (column) => column,
+  );
+}
+
+class $$CachedHRProfilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CachedHRProfilesTable,
+          CachedHRProfile,
+          $$CachedHRProfilesTableFilterComposer,
+          $$CachedHRProfilesTableOrderingComposer,
+          $$CachedHRProfilesTableAnnotationComposer,
+          $$CachedHRProfilesTableCreateCompanionBuilder,
+          $$CachedHRProfilesTableUpdateCompanionBuilder,
+          (
+            CachedHRProfile,
+            BaseReferences<
+              _$AppDatabase,
+              $CachedHRProfilesTable,
+              CachedHRProfile
+            >,
+          ),
+          CachedHRProfile,
+          PrefetchHooks Function()
+        > {
+  $$CachedHRProfilesTableTableManager(
+    _$AppDatabase db,
+    $CachedHRProfilesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedHRProfilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedHRProfilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedHRProfilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> ownerUserId = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> fullName = const Value.absent(),
+                Value<String> email = const Value.absent(),
+                Value<String> mobileNumber = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedHRProfilesCompanion(
+                ownerUserId: ownerUserId,
+                id: id,
+                fullName: fullName,
+                email: email,
+                mobileNumber: mobileNumber,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String ownerUserId,
+                required String id,
+                required String fullName,
+                required String email,
+                required String mobileNumber,
+                Value<int> rowid = const Value.absent(),
+              }) => CachedHRProfilesCompanion.insert(
+                ownerUserId: ownerUserId,
+                id: id,
+                fullName: fullName,
+                email: email,
+                mobileNumber: mobileNumber,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedHRProfilesTable, CachedHRProfile>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CachedHRProfilesTable,
+                    CachedHRProfile
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedHRProfilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CachedHRProfilesTable,
+      CachedHRProfile,
+      $$CachedHRProfilesTableFilterComposer,
+      $$CachedHRProfilesTableOrderingComposer,
+      $$CachedHRProfilesTableAnnotationComposer,
+      $$CachedHRProfilesTableCreateCompanionBuilder,
+      $$CachedHRProfilesTableUpdateCompanionBuilder,
+      (
+        CachedHRProfile,
+        BaseReferences<_$AppDatabase, $CachedHRProfilesTable, CachedHRProfile>,
+      ),
+      CachedHRProfile,
+      PrefetchHooks Function()
+    >;
 typedef $$PendingOperationsTableCreateCompanionBuilder =
     PendingOperationsCompanion Function({
       Value<int> id,
@@ -1701,6 +2295,8 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$CachedEmployeesTableTableManager get cachedEmployees =>
       $$CachedEmployeesTableTableManager(_db, _db.cachedEmployees);
+  $$CachedHRProfilesTableTableManager get cachedHRProfiles =>
+      $$CachedHRProfilesTableTableManager(_db, _db.cachedHRProfiles);
   $$PendingOperationsTableTableManager get pendingOperations =>
       $$PendingOperationsTableTableManager(_db, _db.pendingOperations);
 }

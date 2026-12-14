@@ -11,11 +11,19 @@ import 'package:employee_app/core/widgets/loading_indicator.dart';
 import 'package:employee_app/features/hr/business/hr_provider.dart';
 import 'package:employee_app/features/hr/data/hr_repository.dart';
 import 'package:employee_app/features/hr/data/models/hr.dart';
+import 'package:employee_app/features/sync/business/sync_provider.dart';
+import 'package:employee_app/features/sync/ui/widgets/sync_status_badge.dart';
+import 'package:employee_app/features/sync/ui/widgets/sync_status_banner.dart';
 
 class HrProfileScreen extends StatefulWidget {
-  const HrProfileScreen({super.key, required this.repository});
+  const HrProfileScreen({
+    super.key,
+    required this.repository,
+    this.syncProvider,
+  });
 
   final HrRepository repository;
+  final SyncProvider? syncProvider;
 
   @override
   State<HrProfileScreen> createState() => _HrProfileScreenState();
@@ -56,8 +64,20 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _provider,
     builder: (context, _) => Scaffold(
-      appBar: AppBar(title: const Text('HR Profile')),
-      body: _buildBody(),
+      appBar: AppBar(
+        title: const Text('HR Profile'),
+        actions: [
+          if (widget.syncProvider case final provider?)
+            SyncStatusBadge(provider: provider),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (widget.syncProvider case final provider?)
+            SyncStatusBanner(syncProvider: provider),
+          Expanded(child: _buildBody()),
+        ],
+      ),
     ),
   );
 

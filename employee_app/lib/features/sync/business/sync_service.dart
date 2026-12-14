@@ -1,12 +1,16 @@
 import 'package:employee_app/features/employee/data/offline_employee_repository.dart';
+import 'package:employee_app/features/hr/data/hr_repository.dart';
 
 class SyncService {
-  const SyncService(this._repository);
+  const SyncService(this._repository, {this.hrRepository});
 
   final OfflineEmployeeRepository _repository;
+  final OfflineHrRepository? hrRepository;
 
-  Future<void> synchronizePendingOperations() =>
-      _repository.synchronizePendingOperations();
+  Future<void> synchronizePendingOperations() async {
+    await _repository.synchronizePendingOperations();
+    await hrRepository?.synchronizePendingOperations();
+  }
 
   Future<int> pendingCount() => _repository.pendingCount();
 
