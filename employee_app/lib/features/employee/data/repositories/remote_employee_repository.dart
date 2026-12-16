@@ -1,7 +1,7 @@
 import 'package:employee_app/features/employee/data/models/employee.dart';
 import 'package:employee_app/features/employee/data/models/employee_input.dart';
-import 'package:employee_app/features/employee/data/employee_api_service.dart';
-import 'package:employee_app/features/employee/data/employee_repository.dart';
+import 'package:employee_app/features/employee/data/services/employee_api_service.dart';
+import 'package:employee_app/features/employee/data/repositories/employee_repository.dart';
 
 class RemoteEmployeeRepository implements EmployeeRepository {
   RemoteEmployeeRepository(this._apiService);

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:employee_app/core/utils/app_error.dart';
-import 'package:employee_app/features/employee/business/employee_service.dart';
+import 'package:employee_app/features/employee/business/services/employee_service.dart';
 import 'package:employee_app/features/employee/data/models/employee.dart';
 import 'package:employee_app/features/employee/data/models/employee_input.dart';
 

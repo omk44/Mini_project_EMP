@@ -4,6 +4,8 @@ namespace StaffSync.DTOs.Auth;
 public sealed record LoginResponse(
     string AccessToken,
     DateTimeOffset ExpiresAtUtc,
+    string RefreshToken,
+    DateTimeOffset RefreshTokenExpiresAtUtc,
     AuthenticatedUserDto User
 );
 

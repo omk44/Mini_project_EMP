@@ -2,17 +2,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:employee_app/features/auth/data/auth_repository.dart';
-import 'package:employee_app/features/employee/data/employee_repository.dart';
-import 'package:employee_app/features/hr/data/hr_repository.dart';
-import 'package:employee_app/features/auth/business/auth_service.dart';
-import 'package:employee_app/features/employee/business/employee_service.dart';
+import 'package:employee_app/features/auth/data/repositories/auth_repository.dart';
+import 'package:employee_app/features/employee/data/repositories/employee_repository.dart';
+import 'package:employee_app/features/hr/data/repositories/hr_repository.dart';
+import 'package:employee_app/features/auth/business/services/auth_service.dart';
+import 'package:employee_app/features/employee/business/services/employee_service.dart';
 import 'package:employee_app/core/storage/token_storage.dart';
 import 'package:employee_app/features/auth/data/models/auth_response.dart';
 import 'package:employee_app/features/employee/data/models/employee.dart';
 import 'package:employee_app/features/employee/data/models/employee_input.dart';
 import 'package:employee_app/features/hr/data/models/hr.dart';
-import 'package:employee_app/features/auth/business/auth_provider.dart';
+import 'package:employee_app/features/auth/business/providers/auth_provider.dart';
 import 'package:employee_app/features/auth/ui/auth_gate.dart';
 import 'package:employee_app/features/hr/ui/hr_profile_screen.dart';
 
@@ -181,6 +181,12 @@ AuthResponse _session({required String accountType}) => AuthResponse(
 );
 
 class _FakeAuthRepository implements AuthRepository {
+  @override
+  Future<AuthResponse?> refresh(String token) async => null;
+
+  @override
+  Future<void> logout(String token) async {}
+
   _FakeAuthRepository(this.session);
 
   final AuthResponse session;

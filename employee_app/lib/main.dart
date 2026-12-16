@@ -6,29 +6,30 @@ import 'package:employee_app/core/network/api_client.dart';
 import 'package:employee_app/core/network/connectivity_service.dart';
 import 'package:employee_app/core/storage/local_storage.dart';
 import 'package:employee_app/core/storage/token_storage.dart';
-import 'package:employee_app/features/auth/business/auth_provider.dart';
-import 'package:employee_app/features/auth/business/auth_service.dart';
-import 'package:employee_app/features/auth/data/auth_api_service.dart';
-import 'package:employee_app/features/auth/data/remote_auth_repository.dart';
-import 'package:employee_app/features/employee/business/employee_service.dart';
-import 'package:employee_app/features/employee/data/employee_api_service.dart';
-import 'package:employee_app/features/employee/data/employee_local_storage.dart';
-import 'package:employee_app/features/employee/data/offline_employee_repository.dart';
-import 'package:employee_app/features/employee/data/pending_employee_credential_storage.dart';
-import 'package:employee_app/features/employee/data/remote_employee_repository.dart';
-import 'package:employee_app/features/hr/data/hr_api_service.dart';
-import 'package:employee_app/features/hr/data/hr_local_storage.dart';
-import 'package:employee_app/features/hr/data/hr_repository.dart';
-import 'package:employee_app/features/sync/business/sync_provider.dart';
-import 'package:employee_app/features/sync/business/sync_service.dart';
-import 'package:employee_app/features/sync/data/pending_operation_storage.dart';
+import 'package:employee_app/features/auth/business/providers/auth_provider.dart';
+import 'package:employee_app/features/auth/business/services/auth_service.dart';
+import 'package:employee_app/features/auth/data/services/auth_api_service.dart';
+import 'package:employee_app/features/auth/data/repositories/remote_auth_repository.dart';
+import 'package:employee_app/features/employee/business/services/employee_service.dart';
+import 'package:employee_app/features/employee/data/services/employee_api_service.dart';
+import 'package:employee_app/features/employee/data/storage/employee_local_storage.dart';
+import 'package:employee_app/features/employee/data/repositories/offline_employee_repository.dart';
+import 'package:employee_app/features/employee/data/storage/pending_employee_credential_storage.dart';
+import 'package:employee_app/features/employee/data/repositories/remote_employee_repository.dart';
+import 'package:employee_app/features/hr/data/services/hr_api_service.dart';
+import 'package:employee_app/features/hr/data/storage/hr_local_storage.dart';
+import 'package:employee_app/features/hr/data/repositories/offline_hr_repository.dart';
+import 'package:employee_app/features/hr/data/repositories/remote_hr_repository.dart';
+import 'package:employee_app/features/sync/business/providers/sync_provider.dart';
+import 'package:employee_app/features/sync/business/services/sync_service.dart';
+import 'package:employee_app/features/sync/data/storage/pending_operation_storage.dart';
 
 void main() {
   final tokenStorage = SecureTokenStorage();
   late final AuthProvider authProvider;
   final apiClient = ApiClient(
-    accessTokenProvider: tokenStorage.readAccessToken,
-    onUnauthorized: () => authProvider.handleUnauthorized(),
+    accessTokenProvider: tokenStorage.readAccessToken, //method tear-off
+    refreshAccessToken: (token) => authProvider.refreshAccessToken(token),
   );
   final authApiService = AuthApiService(apiClient);
   final authRepository = RemoteAuthRepository(authApiService);

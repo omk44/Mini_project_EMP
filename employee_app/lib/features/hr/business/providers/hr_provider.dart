@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:employee_app/core/utils/app_error.dart';
-import 'package:employee_app/features/hr/data/hr_repository.dart';
+import 'package:employee_app/features/hr/data/repositories/hr_repository.dart';
 import 'package:employee_app/features/hr/data/models/hr.dart';
 
 class HrProvider extends ChangeNotifier {

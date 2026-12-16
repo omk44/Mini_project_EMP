@@ -2,8 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:employee_app/features/employee/data/employee_repository.dart';
-import 'package:employee_app/features/employee/business/employee_service.dart';
+import 'package:employee_app/features/employee/data/repositories/employee_repository.dart';
+import 'package:employee_app/features/employee/business/services/employee_service.dart';
 import 'package:employee_app/features/employee/data/models/employee.dart';
 import 'package:employee_app/features/employee/data/models/employee_input.dart';
 import 'package:employee_app/features/employee/ui/employee_list_screen.dart';

@@ -1,17 +1,19 @@
 import 'dart:async';
 
+//based screen decides with chil screen to show withauthentication state based
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'package:employee_app/core/widgets/loading_indicator.dart';
-import 'package:employee_app/features/employee/business/employee_service.dart';
-import 'package:employee_app/features/sync/business/sync_provider.dart';
-import 'package:employee_app/features/hr/data/hr_repository.dart';
-import 'package:employee_app/features/auth/business/auth_provider.dart';
+import 'package:employee_app/features/employee/business/services/employee_service.dart';
+import 'package:employee_app/features/sync/business/providers/sync_provider.dart';
+import 'package:employee_app/features/hr/data/repositories/hr_repository.dart';
+import 'package:employee_app/features/auth/business/providers/auth_provider.dart';
 import 'package:employee_app/features/employee/ui/employee_profile_screen.dart';
 import 'package:employee_app/features/hr/ui/hr_dashboard_screen.dart';
 import 'package:employee_app/features/auth/ui/login_screen.dart';
 
+//display appropriate screen
 class AuthGate extends StatefulWidget {
   const AuthGate({
     super.key,
@@ -44,6 +46,7 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
+      //auth providers all notify listener will be return here
       listenable: widget.authProvider,
       builder: (context, _) {
         final provider = widget.authProvider;

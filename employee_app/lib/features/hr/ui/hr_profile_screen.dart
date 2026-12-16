@@ -8,10 +8,10 @@ import 'package:employee_app/core/widgets/custom_button.dart';
 import 'package:employee_app/core/widgets/custom_text_field.dart';
 import 'package:employee_app/core/widgets/error_view.dart';
 import 'package:employee_app/core/widgets/loading_indicator.dart';
-import 'package:employee_app/features/hr/business/hr_provider.dart';
-import 'package:employee_app/features/hr/data/hr_repository.dart';
+import 'package:employee_app/features/hr/business/providers/hr_provider.dart';
+import 'package:employee_app/features/hr/data/repositories/hr_repository.dart';
 import 'package:employee_app/features/hr/data/models/hr.dart';
-import 'package:employee_app/features/sync/business/sync_provider.dart';
+import 'package:employee_app/features/sync/business/providers/sync_provider.dart';
 import 'package:employee_app/features/sync/ui/widgets/sync_status_badge.dart';
 import 'package:employee_app/features/sync/ui/widgets/sync_status_banner.dart';
 
@@ -62,7 +62,7 @@ class _HrProfileScreenState extends State<HrProfileScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _provider,
+    listenable: _provider, //notify of employee providerlisten here
     builder: (context, _) => Scaffold(
       appBar: AppBar(
         title: const Text('HR Profile'),
@@ -174,12 +174,14 @@ class _HrProfileDialogState extends State<_HrProfileDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Edit HR profile'),
+    scrollable: true,
     content: Form(
       key: _formKey,
       child: SizedBox(
         width: 400,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          spacing: 16,
           children: [
             CustomTextField(
               controller: _nameController,

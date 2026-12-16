@@ -5,29 +5,10 @@ import 'package:employee_app/core/storage/token_storage.dart';
 import 'package:employee_app/core/utils/app_error.dart';
 import 'package:employee_app/features/auth/data/models/auth_response.dart';
 import 'package:employee_app/features/hr/data/models/hr.dart';
-import 'package:employee_app/features/hr/data/hr_api_service.dart';
-import 'package:employee_app/features/hr/data/hr_local_storage.dart';
+import 'package:employee_app/features/hr/data/repositories/hr_repository.dart';
+import 'package:employee_app/features/hr/data/storage/hr_local_storage.dart';
 import 'package:employee_app/features/sync/data/models/pending_operation.dart';
-import 'package:employee_app/features/sync/data/pending_operation_storage.dart';
-
-abstract interface class HrRepository {
-  Future<HR> getMyProfile();
-
-  Future<HR> updateMyProfile(HR profile);
-}
-
-class RemoteHrRepository implements HrRepository {
-  RemoteHrRepository(this._apiService);
-
-  final HrApiService _apiService;
-
-  @override
-  Future<HR> getMyProfile() => _apiService.getMyProfile();
-
-  @override
-  Future<HR> updateMyProfile(HR profile) =>
-      _apiService.updateMyProfile(profile);
-}
+import 'package:employee_app/features/sync/data/storage/pending_operation_storage.dart';
 
 class OfflineHrRepository implements HrRepository {
   static const _updateProfileOperation = 'update_hr_profile';

@@ -83,7 +83,7 @@ builder.Services
             ValidateAudience = true,
             ValidAudience = jwtOptions.Audience,
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.FromSeconds(30),
+            ClockSkew = TimeSpan.Zero,
             NameClaimType = JwtRegisteredClaimNames.Sub,
         };
     });
@@ -207,4 +207,4 @@ await using (var scope = app.Services.CreateAsyncScope())
     }
 }
 
-app.Run("http://localhost:5000");
+app.Run(builder.Configuration["StaffSyncUrl"] ?? "http://0.0.0.0:5000");

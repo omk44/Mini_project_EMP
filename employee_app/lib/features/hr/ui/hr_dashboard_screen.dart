@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 
 import 'package:employee_app/core/widgets/custom_button.dart';
 import 'package:employee_app/core/utils/app_error.dart';
-import 'package:employee_app/features/employee/business/employee_service.dart';
+import 'package:employee_app/features/employee/business/services/employee_service.dart';
 import 'package:employee_app/features/employee/ui/employee_list_screen.dart';
-import 'package:employee_app/features/hr/data/hr_repository.dart';
+import 'package:employee_app/features/hr/data/repositories/hr_repository.dart';
 import 'package:employee_app/features/hr/ui/hr_profile_screen.dart';
-import 'package:employee_app/features/sync/business/sync_provider.dart';
+import 'package:employee_app/features/sync/business/providers/sync_provider.dart';
 import 'package:employee_app/features/sync/ui/widgets/sync_status_banner.dart';
 import 'package:employee_app/features/sync/ui/widgets/sync_status_badge.dart';
 
@@ -49,6 +49,8 @@ class _HrDashboardScreenState extends State<HrDashboardScreen> {
   void _openEmployees(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
+        //create screen routes this override in app.dart
+        //for screen routes string
         builder: (context) => EmployeeListScreen(
           service: widget.employeeService,
           syncProvider: widget.syncProvider,

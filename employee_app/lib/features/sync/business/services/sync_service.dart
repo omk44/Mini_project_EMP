@@ -1,5 +1,5 @@
-import 'package:employee_app/features/employee/data/offline_employee_repository.dart';
-import 'package:employee_app/features/hr/data/hr_repository.dart';
+import 'package:employee_app/features/employee/data/repositories/offline_employee_repository.dart';
+import 'package:employee_app/features/hr/data/repositories/offline_hr_repository.dart';
 
 class SyncService {
   const SyncService(this._repository, {this.hrRepository});

@@ -3,7 +3,7 @@ import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'package:employee_app/features/sync/business/sync_provider.dart';
+import 'package:employee_app/features/sync/business/providers/sync_provider.dart';
 
 class SyncStatusBanner extends StatefulWidget {
   const SyncStatusBanner({super.key, required this.syncProvider});
@@ -18,7 +18,8 @@ class _SyncStatusBannerState extends State<SyncStatusBanner> {
   @override
   void initState() {
     super.initState();
-    widget.syncProvider.addListener(_refresh);
+    widget.syncProvider.addListener(_refresh); //here not used listnable builder
+    //used manual listener
     unawaited(widget.syncProvider.start());
   }
 

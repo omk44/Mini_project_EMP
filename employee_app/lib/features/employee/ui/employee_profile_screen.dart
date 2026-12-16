@@ -3,13 +3,13 @@ import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'package:employee_app/features/employee/business/employee_service.dart';
-import 'package:employee_app/features/sync/business/sync_provider.dart';
+import 'package:employee_app/features/employee/business/services/employee_service.dart';
+import 'package:employee_app/features/sync/business/providers/sync_provider.dart';
 import 'package:employee_app/core/utils/date_only.dart';
 import 'package:employee_app/core/widgets/error_view.dart';
 import 'package:employee_app/core/widgets/loading_indicator.dart';
 import 'package:employee_app/features/employee/data/models/employee.dart';
-import 'package:employee_app/features/employee/business/employee_provider.dart';
+import 'package:employee_app/features/employee/business/providers/employee_provider.dart';
 import 'package:employee_app/features/sync/ui/widgets/sync_status_banner.dart';
 import 'package:employee_app/features/sync/ui/widgets/sync_status_badge.dart';
 import 'package:employee_app/features/employee/ui/edit_profile_screen.dart';
@@ -60,7 +60,7 @@ class _EmployeeProfileScreenState extends State<EmployeeProfileScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _provider,
+    listenable: _provider, //notify of employee providerlisten here
     builder: (context, _) => Scaffold(
       appBar: AppBar(
         title: const Text('My Profile'),

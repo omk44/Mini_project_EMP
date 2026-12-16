@@ -1,7 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'package:employee_app/features/sync/business/sync_provider.dart';
+import 'package:employee_app/features/sync/business/providers/sync_provider.dart';
 
 class SyncStatusBadge extends StatelessWidget {
   const SyncStatusBadge({super.key, required this.provider});
@@ -10,7 +10,7 @@ class SyncStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: provider,
+    listenable: provider, //notify of sync providerlisten here
     builder: (context, _) {
       final (label, icon) = switch ((
         provider.isOnline,

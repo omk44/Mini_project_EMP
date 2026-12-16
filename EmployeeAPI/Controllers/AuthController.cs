@@ -7,8 +7,27 @@ namespace StaffSync.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(IAuthService authService) : ControllerBase
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class AuthController(IAuthService authService, ITokenService tokens) : ControllerBase
 {
+    [AllowAnonymous]
+    [HttpPost("refresh")]
+    public async Task<ActionResult<LoginResponse>> Refresh(
+        RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        var session = await tokens.RefreshAsync(request.RefreshToken, cancellationToken);
+        return session is null ? Unauthorized() : Ok(session);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout(
+        RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        await tokens.RevokeAsync(request.RefreshToken, cancellationToken);
+        return NoContent();
+    }
+
     [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]

@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:employee_app/core/network/connectivity_service.dart';
 import 'package:employee_app/core/storage/token_storage.dart';
 import 'package:employee_app/core/utils/app_error.dart';
-import 'package:employee_app/features/sync/business/sync_service.dart';
+import 'package:employee_app/features/sync/business/services/sync_service.dart';
 
+//is a built-in Flutter class that allows an object to inform
+// its listeners whenever its state changes.
 class SyncProvider extends ChangeNotifier {
   SyncProvider({
     required this.service,

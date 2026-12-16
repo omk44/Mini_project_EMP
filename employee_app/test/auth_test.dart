@@ -1,16 +1,170 @@
 import 'dart:convert';
 
-import 'package:employee_app/features/auth/data/auth_repository.dart';
-import 'package:employee_app/features/auth/business/auth_service.dart';
+import 'package:employee_app/features/auth/business/providers/auth_provider.dart';
+import 'package:employee_app/features/auth/data/repositories/remote_auth_repository.dart';
+
+import 'package:employee_app/features/auth/data/repositories/auth_repository.dart';
+import 'package:employee_app/features/auth/business/services/auth_service.dart';
 import 'package:employee_app/core/network/api_client.dart';
 import 'package:employee_app/core/storage/token_storage.dart';
 import 'package:employee_app/features/auth/data/models/auth_response.dart';
-import 'package:employee_app/features/auth/data/auth_api_service.dart';
+import 'package:employee_app/features/auth/data/services/auth_api_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  group('refresh sessions', () {
+    late _MemoryTokenStorage store;
+    late AuthProvider provider;
+    late ApiClient api;
+    late Future<http.Response> Function(http.Request) respond;
+    AuthResponse pair(String key, {bool expired = false}) => AuthResponse(
+      user: _session().user,
+      accessToken: key,
+      expiresAtUtc: DateTime.now().toUtc().add(
+        Duration(minutes: expired ? -1 : 30),
+      ),
+      refreshToken: 'refresh-$key',
+      refreshTokenExpiresAtUtc: DateTime.now().toUtc().add(
+        const Duration(days: 7),
+      ),
+    );
+
+    setUp(() {
+      store = _MemoryTokenStorage(pair('first'));
+      api = ApiClient(
+        client: MockClient((request) => respond(request)),
+        accessTokenProvider: store.readAccessToken,
+        refreshAccessToken: (token) => provider.refreshAccessToken(token),
+      );
+      final repository = RemoteAuthRepository(AuthApiService(api));
+      provider = AuthProvider(AuthService(repository, store));
+      addTearDown(api.close);
+      addTearDown(provider.dispose);
+    });
+
+    test(
+      'parallel 401s share one refresh and replay the same POST bodies',
+      () async {
+        var refreshes = 0;
+        var retries = 0;
+        respond = (request) async {
+          if (request.url.path.endsWith('/auth/refresh')) {
+            refreshes++;
+            expect(request.headers['authorization'], isNull);
+            expect(jsonDecode(request.body)['refreshToken'], 'refresh-first');
+            await Future<void>.delayed(Duration.zero);
+            return http.Response(jsonEncode(pair('second').toJson()), 200);
+          }
+          expect(request.body, '{"id":42}');
+          if (request.headers['authorization'] == 'Bearer first') {
+            return http.Response('', 401);
+          }
+          retries++;
+          expect(request.headers['authorization'], 'Bearer second');
+          return http.Response('', 201);
+        };
+        await provider.restoreSession();
+        await Future.wait([
+          for (var i = 0; i < 2; i++) api.postJson('employees', '{"id":42}'),
+        ]);
+        expect(refreshes, 1);
+        expect(retries, 2);
+        expect(store.session?.refreshToken, 'refresh-second');
+        expect(provider.session?.accessToken, 'second');
+      },
+    );
+
+    test('rejected refresh clears the session without recursion', () async {
+      var calls = 0;
+      respond = (request) async {
+        calls++;
+        return http.Response('', 401);
+      };
+      await provider.restoreSession();
+      expect((await api.get('employees')).statusCode, 401);
+      expect(calls, 2);
+      expect(provider.session, isNull);
+      expect(store.session, isNull);
+    });
+
+    test(
+      'offline restart preserves session and reconnect renews before logout',
+      () async {
+        store.session = pair('first', expired: true);
+        respond = (request) async => throw http.ClientException('Offline');
+        await provider.restoreSession();
+        expect(provider.session?.accessToken, 'first');
+        expect(store.session?.refreshToken, 'refresh-first');
+        var revoked = false;
+        respond = (request) async {
+          if (request.url.path.endsWith('/auth/refresh')) {
+            return http.Response(jsonEncode(pair('second').toJson()), 200);
+          }
+          if (request.url.path.endsWith('/auth/logout')) {
+            expect(jsonDecode(request.body)['refreshToken'], 'refresh-second');
+            revoked = true;
+            return http.Response('', 204);
+          }
+          return http.Response(
+            '',
+            request.headers['authorization'] == 'Bearer second' ? 200 : 401,
+          );
+        };
+        expect((await api.get('employees')).statusCode, 200);
+        await provider.logout();
+        expect(revoked, isTrue);
+        expect(store.session, isNull);
+      },
+    );
+
+    test(
+      'expired access token renews on startup, forbidden responses never retry',
+      () async {
+        store.session = pair('first', expired: true);
+        var calls = 0;
+        respond = (request) async {
+          calls++;
+          return request.url.path.endsWith('/auth/refresh')
+              ? http.Response(jsonEncode(pair('second').toJson()), 200)
+              : http.Response('', 403);
+        };
+        await provider.restoreSession();
+        expect(provider.session?.accessToken, 'second');
+        expect((await api.get('employees')).statusCode, 403);
+        expect(calls, 2);
+      },
+    );
+  });
+
+  test(
+    'rejected login shows a credential error and skips session logout',
+    () async {
+      final storage = _MemoryTokenStorage(_session());
+      var unauthorizedCalls = 0;
+      final client = ApiClient(
+        client: MockClient((request) async {
+          expect(request.headers['Authorization'], isNull);
+          return http.Response('{"title":"Invalid email or password."}', 401);
+        }),
+        accessTokenProvider: storage.readAccessToken,
+        onUnauthorized: () async => unauthorizedCalls++,
+      );
+      addTearDown(client.close);
+      final repository = RemoteAuthRepository(AuthApiService(client));
+      final provider = AuthProvider(AuthService(repository, storage));
+      addTearDown(provider.dispose);
+      await provider.login(email: 'hr@example.test', password: 'wrong');
+      expect(
+        provider.errorMessage,
+        'Incorrect email or password. Please try again.',
+      );
+      expect(provider.session, isNull);
+      expect(unauthorizedCalls, 0);
+    },
+  );
+
   test(
     'login maps the API session and sends the expected credentials',
     () async {
@@ -92,6 +246,12 @@ AuthResponse _session({DateTime? expiresAtUtc}) => AuthResponse(
 );
 
 class _FakeAuthRepository implements AuthRepository {
+  @override
+  Future<AuthResponse?> refresh(String token) async => null;
+
+  @override
+  Future<void> logout(String token) async {}
+
   _FakeAuthRepository(this.session);
 
   final AuthResponse session;

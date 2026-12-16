@@ -8,16 +8,16 @@ import 'package:employee_app/features/auth/data/models/auth_response.dart';
 import 'package:employee_app/features/employee/data/models/employee.dart';
 import 'package:employee_app/features/employee/data/models/employee_input.dart';
 import 'package:employee_app/features/sync/data/models/pending_operation.dart';
-import 'package:employee_app/features/employee/data/employee_local_storage.dart';
-import 'package:employee_app/features/employee/data/pending_employee_credential_storage.dart';
-import 'package:employee_app/features/sync/data/pending_operation_storage.dart';
-import 'package:employee_app/features/employee/data/employee_repository.dart';
+import 'package:employee_app/features/employee/data/storage/employee_local_storage.dart';
+import 'package:employee_app/features/employee/data/storage/pending_employee_credential_storage.dart';
+import 'package:employee_app/features/sync/data/storage/pending_operation_storage.dart';
+import 'package:employee_app/features/employee/data/repositories/employee_repository.dart';
 import 'package:uuid/uuid.dart';
 
 class OfflineEmployeeRepository implements EmployeeRepository {
   OfflineEmployeeRepository({
     required this.remote,
-    required this.employeeStorage,
+     required this.employeeStorage,
     required this.pendingStorage,
     required this.pendingCredentialStorage,
     required this.connectivity,

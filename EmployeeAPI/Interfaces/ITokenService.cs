@@ -4,10 +4,12 @@ namespace StaffSync.Interfaces;
 
 public interface ITokenService
 {
-    LoginResponse CreateToken(
+    Task<LoginResponse> CreateTokenAsync(
         Guid userId,
         string email,
         string accountType,
-        Guid? employeeId
+        CancellationToken cancellationToken
     );
+    Task<LoginResponse?> RefreshAsync(string refreshToken, CancellationToken cancellationToken);
+    Task RevokeAsync(string refreshToken, CancellationToken cancellationToken);
 }

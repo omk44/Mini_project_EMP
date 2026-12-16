@@ -6,6 +6,17 @@ storage, repositories, and state objects; `lib/app.dart` builds the
 
 ## Source layout
 
+Each feature keeps its screens and widgets in `ui/` and its observable state
+in `business/providers/`. Business logic and sync coordination live in
+`business/services/`. Under `data/`, use these folders as needed.
+
+- `models/` holds the feature's data types.
+- `repositories/` holds repository interfaces and their remote or offline implementations.
+- `services/` holds API services such as `EmployeeApiService`.
+- `storage/` holds feature-specific cache, credential and sync queue access.
+
+## Features and shared code
+
 - `lib/core/` contains shared theme, endpoint constants, networking, secure
   token storage, SQLite setup, validators, and reusable widgets.
 - `lib/features/auth/` contains login models, API/repository code, auth state,

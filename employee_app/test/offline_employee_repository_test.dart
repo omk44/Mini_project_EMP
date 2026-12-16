@@ -3,19 +3,19 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:http/http.dart' as http;
-import 'package:employee_app/features/employee/data/employee_repository.dart';
-import 'package:employee_app/features/employee/data/offline_employee_repository.dart';
+import 'package:employee_app/features/employee/data/repositories/employee_repository.dart';
+import 'package:employee_app/features/employee/data/repositories/offline_employee_repository.dart';
 import 'package:employee_app/core/storage/local_storage.dart';
 import 'package:employee_app/core/network/connectivity_service.dart';
 import 'package:employee_app/core/storage/token_storage.dart';
 import 'package:employee_app/features/auth/data/models/auth_response.dart';
 import 'package:employee_app/features/employee/data/models/employee.dart';
 import 'package:employee_app/features/employee/data/models/employee_input.dart';
-import 'package:employee_app/features/employee/data/employee_local_storage.dart';
-import 'package:employee_app/features/employee/data/pending_employee_credential_storage.dart';
-import 'package:employee_app/features/sync/data/pending_operation_storage.dart';
-import 'package:employee_app/features/sync/business/sync_provider.dart';
-import 'package:employee_app/features/sync/business/sync_service.dart';
+import 'package:employee_app/features/employee/data/storage/employee_local_storage.dart';
+import 'package:employee_app/features/employee/data/storage/pending_employee_credential_storage.dart';
+import 'package:employee_app/features/sync/data/storage/pending_operation_storage.dart';
+import 'package:employee_app/features/sync/business/providers/sync_provider.dart';
+import 'package:employee_app/features/sync/business/services/sync_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

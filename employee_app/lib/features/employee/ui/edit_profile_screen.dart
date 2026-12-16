@@ -6,7 +6,7 @@ import 'package:employee_app/core/widgets/custom_button.dart';
 import 'package:employee_app/core/widgets/custom_text_field.dart';
 import 'package:employee_app/features/employee/data/models/employee.dart';
 import 'package:employee_app/features/employee/data/models/employee_input.dart';
-import 'package:employee_app/features/employee/business/employee_provider.dart';
+import 'package:employee_app/features/employee/business/providers/employee_provider.dart';
 
 class EmployeeEditProfileScreen extends StatefulWidget {
   const EmployeeEditProfileScreen({
@@ -87,12 +87,14 @@ class _EmployeeEditProfileScreenState extends State<EmployeeEditProfileScreen> {
                 validator: (value) =>
                     Validators.requiredValue(value, label: 'Full name'),
               ),
+              const SizedBox(height: 16),
               CustomTextField(
                 controller: _emailController,
                 label: 'Email',
                 keyboardType: TextInputType.emailAddress,
                 validator: Validators.email,
               ),
+              const SizedBox(height: 16),
               CustomTextField(
                 controller: _mobileController,
                 label: 'Mobile number',

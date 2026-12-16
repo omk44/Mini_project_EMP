@@ -18,7 +18,7 @@ That database file is local and ignored by Git.
 
 ### Configure local authentication secrets (once per development machine)
 
-The API requires a local JWT signing key and demo passwords. Keep these out of
+The API requires a local JWT signing key and an HR demo password. Keep these out of
 source control; .NET User Secrets stores them outside the repository.
 
 ```powershell
@@ -29,22 +29,9 @@ dotnet user-secrets set "Authentication:Jwt:SigningKey" `
 dotnet user-secrets set "Authentication:DevelopmentUsers:Hr:Password" `
   (Read-Host "Choose a local HR demo password (12+ characters, upper/lower/digit/symbol)") `
   --project .\EmployeeAPI\EmployeeAPI.csproj
-
-dotnet user-secrets set "Authentication:DevelopmentUsers:Employee:Password" `
-  (Read-Host "Choose a local employee demo password (12+ characters, upper/lower/digit/symbol)") `
-  --project .\EmployeeAPI\EmployeeAPI.csproj
 ```
 
-Demo account emails are `hr@example.test` (HR) and `amit@example.test`
-(Employee). The passwords are the values you set above. If you need to retrieve
-one, request it individually instead of printing the JWT signing key:
-
-```powershell
-dotnet user-secrets get "Authentication:DevelopmentUsers:Hr:Password" `
-  --project .\EmployeeAPI\EmployeeAPI.csproj
-dotnet user-secrets get "Authentication:DevelopmentUsers:Employee:Password" `
-  --project .\EmployeeAPI\EmployeeAPI.csproj
-```
+A fresh development database starts with only the HR account (`hr@example.test`). Sign in as HR to create employees manually.
 
 In another terminal, start Flutter Web:
 
@@ -83,7 +70,9 @@ Employee caching and queued operations live in the employee and sync features.
 ## API endpoints
 
 - `GET /api/health` checks that the API is responding.
-- `POST /api/auth/login` issues a short-lived JWT for a local account.
+- `POST /api/auth/login` returns a 30-minute JWT and a rotating refresh token for a fixed seven-day session.
+- `POST /api/auth/refresh` accepts a JSON body containing `refreshToken` and returns a replacement pair. Expired, reused and revoked credentials return 401.
+- `POST /api/auth/logout` accepts the same body and revokes that session's current refresh token. Existing JWTs remain valid until expiry.
 - HR can use `GET/PUT /api/hr/me` to view and update their profile.
 - HR can use `GET /api/employees`, `GET /api/employees/{id}`,
   `POST /api/employees`, `PUT /api/employees/{id}`, and

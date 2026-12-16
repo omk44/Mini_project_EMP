@@ -1,7 +1,7 @@
 import 'package:employee_app/core/utils/validators.dart';
 import 'package:employee_app/features/employee/data/models/employee.dart';
 import 'package:employee_app/features/employee/data/models/employee_input.dart';
-import 'package:employee_app/features/employee/data/employee_repository.dart';
+import 'package:employee_app/features/employee/data/repositories/employee_repository.dart';
 
 class EmployeeService {
   EmployeeService(this._repository);

@@ -9,10 +9,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<HR> HRs => Set<HR>();
 
     public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        var session = modelBuilder.Entity<RefreshSession>();
+        session.HasIndex(item => item.TokenHash).IsUnique();
+        session.Property(item => item.TokenHash).IsConcurrencyToken();
+        session.HasIndex(item => item.ExpiresUtc);
 
         var hr = modelBuilder.Entity<HR>();
         hr.HasKey(item => item.Id);
@@ -37,41 +43,5 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         employee.Property(item => item.JoiningDate).IsRequired();
         employee.Property(item => item.PasswordHash);
         employee.HasIndex(item => item.CreatedByHRId);
-
-        employee.HasData(
-            new Employee
-            {
-                Id = Guid.Parse("00000000-0000-4000-8000-000000000001"),
-                FullName = "Rahul",
-                Email = "rahul@example.test",
-                MobileNumber = "0000000001",
-                Department = "Human Resources",
-                Designation = "HR Associate",
-                JoiningDate = new DateOnly(2024, 1, 15),
-                IsActive = true,
-            },
-            new Employee
-            {
-                Id = Guid.Parse("00000000-0000-4000-8000-000000000002"),
-                FullName = "Amit",
-                Email = "amit@example.test",
-                MobileNumber = "0000000002",
-                Department = "Engineering",
-                Designation = "Software Engineer",
-                JoiningDate = new DateOnly(2024, 2, 1),
-                IsActive = true,
-            },
-            new Employee
-            {
-                Id = Guid.Parse("00000000-0000-4000-8000-000000000003"),
-                FullName = "Jay",
-                Email = "jay@example.test",
-                MobileNumber = "0000000003",
-                Department = "Operations",
-                Designation = "Operations Associate",
-                JoiningDate = new DateOnly(2024, 3, 1),
-                IsActive = true,
-            }
-        );
     }
 }

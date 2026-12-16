@@ -5,7 +5,7 @@ import 'package:employee_app/core/constants/app_constants.dart';
 import 'package:employee_app/core/utils/validators.dart';
 import 'package:employee_app/core/widgets/custom_button.dart';
 import 'package:employee_app/core/widgets/custom_text_field.dart';
-import 'package:employee_app/features/auth/business/auth_provider.dart';
+import 'package:employee_app/features/auth/business/providers/auth_provider.dart';
 import 'package:employee_app/features/auth/data/models/auth_response.dart';
 
 class LoginScreen extends StatefulWidget {

@@ -9,10 +9,11 @@ import 'package:employee_app/core/storage/local_storage.dart';
 import 'package:employee_app/core/storage/token_storage.dart';
 import 'package:employee_app/core/utils/app_error.dart';
 import 'package:employee_app/features/auth/data/models/auth_response.dart';
-import 'package:employee_app/features/hr/data/hr_local_storage.dart';
-import 'package:employee_app/features/hr/data/hr_repository.dart';
+import 'package:employee_app/features/hr/data/storage/hr_local_storage.dart';
+import 'package:employee_app/features/hr/data/repositories/hr_repository.dart';
+import 'package:employee_app/features/hr/data/repositories/offline_hr_repository.dart';
 import 'package:employee_app/features/hr/data/models/hr.dart';
-import 'package:employee_app/features/sync/data/pending_operation_storage.dart';
+import 'package:employee_app/features/sync/data/storage/pending_operation_storage.dart';
 
 void main() {
   late AppDatabase database;

@@ -38,7 +38,7 @@ public sealed class AuthService(
                 await hrRepository.SaveChangesAsync(cancellationToken);
             }
 
-            return tokenService.CreateToken(hr.Id, hr.Email, AccountTypes.HR, null);
+            return await tokenService.CreateTokenAsync(hr.Id, hr.Email, AccountTypes.HR, cancellationToken);
         }
 
         var employee = await employeeRepository.GetByEmailAsync(
@@ -72,11 +72,11 @@ public sealed class AuthService(
             await employeeRepository.SaveChangesAsync(cancellationToken);
         }
 
-        return tokenService.CreateToken(
+        return await tokenService.CreateTokenAsync(
             employee.Id,
             employee.Email,
             AccountTypes.Employee,
-            employee.Id
+            cancellationToken
         );
     }
 

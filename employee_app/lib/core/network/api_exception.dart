@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+//Represents an error response from the API
 class ApiException implements Exception {
   const ApiException({required this.statusCode, required this.message});
 
